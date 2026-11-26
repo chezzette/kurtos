@@ -234,6 +234,9 @@ body.screen #snow{opacity:.35}
 .scr-empty{color:var(--beige);text-align:center;padding:70px 20px;font-size:24px;font-weight:800;opacity:.85}
 .scr-empty svg{width:140px;height:140px;display:block;margin:0 auto 12px;opacity:.8}
 
+.btab{width:100%;border-collapse:collapse;font-size:17px}.btab th{text-align:left;color:var(--muted);font-size:13px;text-transform:uppercase;padding:10px 6px;border-bottom:2px solid var(--beige)}
+.btab td{padding:11px 6px;border-bottom:1px dashed var(--beige);font-weight:800}.btab td:nth-child(n+2),.btab th:nth-child(n+2){text-align:right}
+.btab tfoot td{font-size:20px;font-weight:900;color:var(--bordeaux);border:0;padding-top:14px}
 .szb.sans{background:#fff;color:var(--alert);border:1.5px solid var(--alert)}
 .lnote{color:var(--bordeaux)!important;font-style:italic}
 .lnin{width:100%;margin-top:6px;min-height:42px!important;font-size:15px!important;padding:6px 12px!important}
@@ -444,6 +447,7 @@ const ICON = {
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>',
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg>',
+  chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
   roll: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="6" y="9" width="12" height="6" rx="3"/><path d="M2 12h4M18 12h4"/></svg>',
   fire: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 4 5 5 5 10a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/></svg>',
   chef: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 14a4 4 0 01-1-7.9A5 5 0 0116 5a4 4 0 011 9"/><path d="M7 14v6h10v-6"/><path d="M7 17h10"/></svg>',
@@ -515,8 +519,8 @@ const DEFAULT_PRODUCTS = [
   {id: "p-mini-bueno",     name: "Petite Bueno",     desc: "Petite brioche fourrée Bueno.",          price: 5, cat: "Petites fourrées", look: "mini-bueno",     kind: "petite", avail: true, allowOptions: true, allowSizes: false, removable: ["Chantilly"], order: 12},
   {id: "p-mini-coco",      name: "Petite Coco",      desc: "Petite brioche fourrée coco et Nutella.", price: 5, cat: "Petites fourrées", look: "mini-coco",      kind: "petite", avail: true, allowOptions: true, allowSizes: false, removable: ["Chantilly", "Nutella", "Coco"], order: 13}
 ];
-const LOOKS = {sucre: "Sucre", cannelle: "Cannelle", noix: "Noix", coco: "Coco", amande: "Amande", pistache: "Pistache", chocolat: "Chocolat", garnie: "Garnie chantilly", cornet: "Cornet chantilly", "mini-oreo": "Petite Oreo", "mini-speculoos": "Petite Spéculoos", "mini-bueno": "Petite Bueno", "mini-coco": "Petite Coco", nature: "Nature"};
-const KINDS = {normale: "Brioche normale", cornet: "Cornet", petite: "Petite brioche fourrée"};
+const LOOKS = {nature: "Nature", mms: "M&M's", arcenciel: "Arc-en-ciel", noisette: "Noisette", oreo: "Oreo", speculoos: "Spéculoos", cookie: "Cookie", "cone-bueno": "Cône Bueno", "cone-oreo": "Cône Oreo", "cone-speculoos": "Cône Spéculoos", "cone-coco": "Cône Coco", sucre: "Sucre", cannelle: "Cannelle", noix: "Noix", coco: "Coco", amande: "Amande", pistache: "Pistache", chocolat: "Chocolat", garnie: "Garnie chantilly", cornet: "Cornet chantilly", "mini-oreo": "Petite Oreo", "mini-speculoos": "Petite Spéculoos", "mini-bueno": "Petite Bueno", "mini-coco": "Petite Coco", nature: "Nature"};
+const KINDS = {normale: "Brioche normale", petite: "Cône (petite)", cornet: "Cornet"};
 const THEMES = {
   bordeaux: {name: "Bordeaux de Noël", red: "#a3192d", bordeaux: "#6e1020", choco: "#3b2116", gold: "#c9a24a"},
   sapin:    {name: "Sapin & or",       red: "#2f6b3e", bordeaux: "#1d4428", choco: "#3b2116", gold: "#c9a24a"},
@@ -528,6 +532,7 @@ const THEMES = {
 function rng(seed) { let s = 0; for (const c of seed) s = (s * 31 + c.charCodeAt(0)) >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 function kurtosSVG(look = "sucre", key = "k") {
   if (look === "cornet") return cornetSVG(key);
+  if (String(look).startsWith("cone-")) return cornetSVG(key, look.slice(5));
   if (String(look).startsWith("mini-")) return miniSVG(look.slice(5), key);
   const r = rng(look + key), id = "k" + Math.floor(r() * 1e9);
   const choc = look === "chocolat" || look === "garnie";
@@ -535,13 +540,20 @@ function kurtosSVG(look = "sucre", key = "k") {
   let specks = "";
   const sp = (n, fn) => { for (let i = 0; i < n; i++) { const x = 62 + r() * 76, y = 38 + r() * 92; specks += fn(x, y, i); } };
   if (look === "sucre") sp(90, (x, y) => `<rect x="${x}" y="${y}" width="${1.5 + r() * 2}" height="${1.5 + r() * 2}" fill="#fff8e6" opacity="${.5 + r() * .5}" transform="rotate(${r() * 90} ${x} ${y})"/>`);
-  if (look === "cannelle") sp(110, (x, y) => `<circle cx="${x}" cy="${y}" r="${.8 + r() * 1.4}" fill="${r() > .5 ? "#6b2f12" : "#8a3d17"}" opacity=".85"/>`) || sp(30, (x, y) => `<rect x="${x}" y="${y}" width="2" height="2" fill="#fff3d8" opacity=".7"/>`);
+  if (look === "cannelle") sp(110, (x, y) => `<circle cx="${x}" cy="${y}" r="${.8 + r() * 1.4}" fill="${r() > .5 ? "#6b2f12" : "#8a3d17"}" opacity=".85"/>`);
   if (look === "noix") sp(42, (x, y) => `<path d="M${x} ${y}l${3 + r() * 3} ${-2 - r() * 2}l${2 + r() * 2} ${3 + r() * 2}l${-3} ${3}z" fill="${r() > .5 ? "#c9a06a" : "#a8763f"}" stroke="#6d4521" stroke-width=".5"/>`);
   if (look === "coco") sp(120, (x, y) => `<rect x="${x}" y="${y}" width="${4 + r() * 4}" height="1.4" rx=".7" fill="#fffdf6" transform="rotate(${r() * 180} ${x} ${y})"/>`);
   if (look === "amande") sp(34, (x, y) => `<ellipse cx="${x}" cy="${y}" rx="${4 + r() * 2}" ry="2" fill="#f4e2c0" stroke="#c99b62" stroke-width=".6" transform="rotate(${r() * 180} ${x} ${y})"/>`);
   if (look === "pistache") sp(70, (x, y) => `<circle cx="${x}" cy="${y}" r="${1 + r() * 2}" fill="${r() > .4 ? "#8fbf4a" : "#5e8f2f"}"/>`);
   if (look === "chocolat") sp(18, (x, y) => `<rect x="${x}" y="${y}" width="3" height="1.5" fill="#d7a26b" opacity=".6"/>`);
   if (look === "garnie") sp(14, (x, y) => `<circle cx="${x}" cy="${y}" r="1.4" fill="#e6c878"/>`);
+  if (look === "nature") sp(40, (x, y) => `<rect x="${x}" y="${y}" width="1.6" height="1.6" fill="#fff8e6" opacity=".55"/>`);
+  if (look === "mms") { const cols = ["#d62828", "#f7c600", "#1f6fd1", "#2f9e44", "#f08c00", "#6b3a1e"]; sp(26, (x, y, i) => `<circle cx="${x}" cy="${y}" r="${3.4 + r() * .8}" fill="${cols[i % 6]}" stroke="rgba(0,0,0,.25)" stroke-width=".6"/><ellipse cx="${x - 1}" cy="${y - 1.2}" rx="1.2" ry=".7" fill="#fff" opacity=".7"/>`); }
+  if (look === "arcenciel") { const cols = ["#e63946", "#f4a261", "#ffd166", "#06d6a0", "#118ab2", "#9b5de5", "#ff70a6"]; sp(110, (x, y, i) => `<rect x="${x}" y="${y}" width="5" height="1.7" rx=".85" fill="${cols[i % 7]}" transform="rotate(${r() * 180} ${x} ${y})"/>`); }
+  if (look === "noisette") sp(30, (x, y) => `<ellipse cx="${x}" cy="${y}" rx="${3 + r() * 1.5}" ry="${2.4 + r()}" fill="#9c5f2c" stroke="#5e3515" stroke-width=".6" transform="rotate(${r() * 180} ${x} ${y})"/><ellipse cx="${x}" cy="${y}" rx="1.4" ry="1" fill="#e9c896"/>`);
+  if (look === "oreo") sp(60, (x, y) => r() > .3 ? `<rect x="${x}" y="${y}" width="${2.5 + r() * 3}" height="${2 + r() * 2.5}" fill="#231512" transform="rotate(${r() * 90} ${x} ${y})"/>` : `<rect x="${x}" y="${y}" width="3" height="2" fill="#f7f3ec"/>`);
+  if (look === "speculoos") sp(60, (x, y) => `<rect x="${x}" y="${y}" width="${2.5 + r() * 3}" height="${2 + r() * 2.5}" fill="${r() > .5 ? "#a8642c" : "#cf8f50"}" stroke="#7a4219" stroke-width=".3" transform="rotate(${r() * 90} ${x} ${y})"/>`);
+  if (look === "cookie") sp(28, (x, y) => `<path d="M${x} ${y}l${3 + r() * 3} ${-1 - r() * 2}l${2 + r() * 2} ${3 + r() * 2}l${-3} ${3}z" fill="#d9a35f" stroke="#a8742f" stroke-width=".5"/><circle cx="${x + 2}" cy="${y + 1}" r="1.2" fill="#3a1a0c"/>`);
   let grooves = "";
   for (let i = -3; i < 9; i++) { const y = 20 + i * 16; grooves += `<path d="M50 ${y} Q100 ${y + 14} 150 ${y + 26}" stroke="${choc ? "#24100a" : "#6e3412"}" stroke-width="3.2" fill="none" opacity=".75"/><path d="M50 ${y + 4} Q100 ${y + 18} 150 ${y + 30}" stroke="${choc ? "#8a4b2a" : "#f2b56d"}" stroke-width="1.6" fill="none" opacity=".55"/>`; }
   const steam = look === "garnie" ? "" : `<g stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".55"><path d="M88 18 q-6 -8 0 -14 q6 -6 0 -12"><animate attributeName="opacity" values=".1;.7;.1" dur="3s" repeatCount="indefinite"/></path><path d="M106 16 q-6 -8 0 -14 q6 -6 0 -12"><animate attributeName="opacity" values=".6;.1;.6" dur="3.4s" repeatCount="indefinite"/></path></g>`;
@@ -565,12 +577,18 @@ function kurtosSVG(look = "sucre", key = "k") {
   ${cream}${steam}</svg>`;
 }
 
-function cornetSVG(key = "c") {
-  const r = rng("cornet" + key), id = "c" + Math.floor(r() * 1e9);
+function cornetSVG(key = "c", v = "") {
+  const r = rng("cornet" + key + v), id = "c" + Math.floor(r() * 1e9);
   let grooves = "";
   for (let i = -2; i < 9; i++) { const y = 40 + i * 13; grooves += `<path d="M50 ${y} Q100 ${y + 12} 150 ${y + 24}" stroke="#6e3412" stroke-width="3" fill="none" opacity=".75"/><path d="M50 ${y + 4} Q100 ${y + 16} 150 ${y + 28}" stroke="#f2b56d" stroke-width="1.5" fill="none" opacity=".55"/>`; }
   let sugar = ""; for (let i = 0; i < 55; i++) { const t = r(), y = 52 + t * 80, half = 42 * (1 - t), x = 100 + (r() * 2 - 1) * half * .9; sugar += `<rect x="${x}" y="${y}" width="${1.4 + r() * 1.8}" height="${1.4 + r() * 1.8}" fill="#fff8e6" opacity="${.5 + r() * .5}"/>`; }
-  let shav = ""; for (let i = 0; i < 9; i++) { const x = 78 + r() * 44, y = 18 + r() * 26; shav += `<rect x="${x}" y="${y}" width="5" height="1.8" rx=".9" fill="#4a2312" transform="rotate(${r() * 180} ${x} ${y})"/>`; }
+  let shav = "";
+  const top = (n, fn) => { for (let i = 0; i < n; i++) { const x = 74 + r() * 52, y = 16 + r() * 30; shav += fn(x, y, i); } };
+  if (v === "oreo") top(22, (x, y) => `<rect x="${x}" y="${y}" width="${2.5 + r() * 3}" height="${2 + r() * 2}" fill="#231512" transform="rotate(${r() * 90} ${x} ${y})"/>`);
+  else if (v === "speculoos") top(22, (x, y) => `<rect x="${x}" y="${y}" width="${2.5 + r() * 3}" height="${2 + r() * 2}" fill="${r() > .5 ? "#a8642c" : "#cf8f50"}" transform="rotate(${r() * 90} ${x} ${y})"/>`);
+  else if (v === "coco") top(30, (x, y) => `<rect x="${x}" y="${y}" width="5" height="1.4" rx=".7" fill="#fff" stroke="#e5d8c2" stroke-width=".3" transform="rotate(${r() * 180} ${x} ${y})"/>`);
+  else if (v === "bueno") { top(10, (x, y) => `<rect x="${x}" y="${y}" width="6" height="2.4" rx="1.2" fill="${r() > .5 ? "#3a1a0c" : "#f1dfc0"}" transform="rotate(${r() * 40 - 20} ${x} ${y})"/>`); shav += `<path d="M74 40 q7 7 13 0 t13 0 t13 0 t13 0" stroke="#3a1a0c" stroke-width="3" fill="none"/>`; }
+  else top(9, (x, y) => `<rect x="${x}" y="${y}" width="5" height="1.8" rx=".9" fill="#4a2312" transform="rotate(${r() * 180} ${x} ${y})"/>`);
   return `<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice"><defs>
   <radialGradient id="${id}bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#fff6e3"/><stop offset="1" stop-color="#e7cfa8"/></radialGradient>
   <linearGradient id="${id}b" x1="0" x2="1"><stop offset="0" stop-color="#8f4a1d"/><stop offset=".35" stop-color="#d9934a"/><stop offset=".7" stop-color="#d9934a"/><stop offset="1" stop-color="#8f4a1d"/></linearGradient>
@@ -592,7 +610,7 @@ function cornetSVG(key = "c") {
   </g>
   <g fill="none" stroke="#e6dccb" stroke-width="1.2" stroke-linecap="round"><path d="M70 46 q14 4 30 2"/><path d="M106 44 q12 2 24 -2"/><path d="M84 30 q10 3 22 0"/></g>
   ${shav}
-  <circle cx="108" cy="13" r="5" fill="#a3192d"/><circle cx="106.5" cy="11.5" r="1.4" fill="#fff" opacity=".7"/><path d="M108 8 q2 -6 7 -7" stroke="#2f6b3e" stroke-width="1.6" fill="none"/>
+  ${v ? "" : `<circle cx="108" cy="13" r="5" fill="#a3192d"/><circle cx="106.5" cy="11.5" r="1.4" fill="#fff" opacity=".7"/><path d="M108 8 q2 -6 7 -7" stroke="#2f6b3e" stroke-width="1.6" fill="none"/>`}
   <path d="M68 58 q-2 8 2 12 q3 -3 1 -12z M130 58 q1 6 4 8 q2 -3 0 -8z" fill="#fffdf8" stroke="#e6dccb" stroke-width="1"/>
   </svg>`;
 }
@@ -1010,6 +1028,7 @@ function onData(kind) {
     // ne pas casser une saisie en cours
     if (S.page === "commande") { renderProducts(); renderCart(true); }
     else if (S.page === "fidelite" && !$("#modal.on")) renderClientList();
+    else if (S.page === "bilan" && !S.bilanOk) { /* écran du code : ne pas effacer la saisie */ }
     else if (S.page === "parametres" || $("#modal.on")) { /* pas de rafraîchissement destructif */ if (S.page === "parametres") refreshSettingsInfo(); }
     else render();
     detectNew();
@@ -1020,6 +1039,7 @@ const PAGES = [
   {id: "commande", label: "Nouvelle commande", icon: "plus", cta: true},
   {id: "commandes", label: "Commandes", icon: "list", badge: true},
   {id: "fidelite", label: "Fidélité", icon: "star"},
+  {id: "bilan", label: "Bilan", icon: "chart"},
   {id: "roulage", label: "Roulage", icon: "roll"},
   {id: "atelier", label: "Cuisine + Prépa", icon: "fire"},
   {id: "cuisine", label: "Cuisine", icon: "fire"},
@@ -1027,13 +1047,24 @@ const PAGES = [
   {id: "catalogue", label: "Catalogue", icon: "book"},
   {id: "parametres", label: "Paramètres", icon: "gear"}
 ];
+const LOCKS = {
+  caisse: ["commande", "accueil", "commandes", "fidelite", "bilan", "catalogue", "parametres"],
+  roulage: ["roulage"],
+  cuisine: ["atelier"]
+};
+const LOCK = (() => { try { const e = new URLSearchParams(location.search).get("ecran"); return LOCKS[e] ? e : null; } catch { return null; } })();
+const allowed = id => !LOCK || LOCKS[LOCK].includes(id);
 function go(p) {
+  if (p !== "bilan") S.bilanOk = false;
   if (!PAGES.some(x => x.id === p)) p = "accueil";
+  if (!allowed(p)) p = LOCKS[LOCK][0];
   S.page = p; LS.set("kk_page", p);
   if (location.hash !== "#" + p) history.replaceState(null, "", "#" + p);
   window.scrollTo(0, 0); render();
 }
 window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h && h !== S.page) go(h); });
+// sur la caisse, les raccourcis vers les écrans des autres tablettes mènent à la liste des commandes
+document.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b && LOCK && !allowed(b.dataset.go)) { e.stopImmediatePropagation(); go(LOCK === "caisse" ? "commandes" : LOCKS[LOCK][0]); } }, true);
 
 function renderHeader() {
   $("#hName").textContent = S.settings.standName || "Mon stand";
@@ -1044,7 +1075,8 @@ function renderHeader() {
 function renderNav() {
   const os = orders(), active = os.filter(o => o.status !== "terminee" && o.status !== "annulee").length;
   const cnt = {atelier: os.filter(o => ["roulee", "cuisson", "preparation", "prete"].includes(o.status)).length, roulage: os.filter(o => o.status === "nouvelle").length, cuisine: os.filter(o => o.status === "roulee" || o.status === "cuisson").length, preparation: os.filter(o => o.status === "preparation" || o.status === "prete").length};
-  $("#nav").innerHTML = PAGES.map(p => {
+  const nav = $("#nav"); nav.style.display = LOCK && LOCKS[LOCK].length === 1 ? "none" : "";
+  nav.innerHTML = PAGES.filter(p => allowed(p.id) && (LOCK || !["cuisine", "preparation"].includes(p.id))).map(p => {
     const b = p.badge ? active : cnt[p.id];
     return `<button class="${p.id === S.page ? "on" : ""} ${p.cta ? "cta" : ""}" data-go="${p.id}">${ICON[p.icon]}<span class="lbl">${p.label}</span>${b ? `<span class="badge">${b}</span>` : ""}</button>`;
   }).join("");
@@ -1053,7 +1085,7 @@ function render() {
   renderHeader(); renderNav(); updateSync();
   document.body.classList.toggle("screen", ["cuisine", "preparation", "roulage", "atelier"].includes(S.page));
   const m = $("#main"); m.className = S.page === "commande" ? "ordering" : "";
-  const f = {accueil: pAccueil, commande: pCommande, commandes: pCommandes, fidelite: pFidelite, roulage: pRoulage, atelier: () => pScreen("atelier"), cuisine: () => pScreen("cuisine"), preparation: () => pScreen("preparation"), catalogue: pCatalogue, parametres: pParametres}[S.page] || pAccueil;
+  const f = {accueil: pAccueil, commande: pCommande, commandes: pCommandes, fidelite: pFidelite, bilan: pBilan, roulage: pRoulage, atelier: () => pScreen("atelier"), cuisine: () => pScreen("cuisine"), preparation: () => pScreen("preparation"), catalogue: pCatalogue, parametres: pParametres}[S.page] || pAccueil;
   m.innerHTML = banners() + f();
   if (S.page === "commande") { renderProducts(); renderCart(); }
   if (S.page === "parametres") refreshSettingsInfo();
@@ -1080,7 +1112,7 @@ const sizesOn = p => (S.settings.sizes || []).length > 0 && (!p || p.allowSizes 
 function defSize() { const z = S.settings.sizes || []; const d = z.find(x => x.id === S.settings.defaultSize) || z.find(x => +x.price === 0) || z[0]; return d ? {id: d.id, name: d.name, price: +d.price || 0} : null; }
 const lineKey = x => x.pid + "|" + (x.size ? x.size.id : "") + "|" + (x.fill ? x.fill.id : "") + "|" + (x.opts || []).map(q => q.id).sort().join(",") + "|" + (x.sans || []).slice().sort().join(",") + "|" + (x.note || "");
 const rolledOf = o => o.items.reduce((s, i) => s + Math.min(i.qty, i.rolled || 0), 0);
-const sizeTag = i => (i.size ? `<span class="szb">${esc(i.size.name)}</span>` : "") + (i.petite ? `<span class="szb">Petite</span>` : "") + (i.fill ? `<span class="szb fil">Fourrée ${esc(i.fill.name)}</span>` : "") + (i.sans || []).map(x => `<span class="szb sans">Sans ${esc(x)}</span>`).join("");
+const sizeTag = i => (i.size ? `<span class="szb">${esc(i.size.name)}</span>` : "") + (i.petite ? `<span class="szb">Cône</span>` : "") + (i.fill ? `<span class="szb fil">Fourrée ${esc(i.fill.name)}</span>` : "") + (i.sans || []).map(x => `<span class="szb sans">Sans ${esc(x)}</span>`).join("");
 const canFill = (l, p) => (S.settings.fillings || []).length > 0 && !(p && (p.look === "cornet" || p.kind === "cornet" || p.kind === "petite")) && !(l.size && /cornet/i.test(l.size.name));
 const itemHtml = i => `${esc(i.name)}${sizeTag(i)}${i.opts && i.opts.length ? `<small>+ ${i.opts.map(x => esc(x.name)).join(", ")}</small>` : ""}${i.note ? `<small class="lnote">📝 ${esc(i.note)}</small>` : ""}`;
 function mergeTwins(i) {
@@ -1305,7 +1337,7 @@ function pRoulage() {
     ${(S.rollUndo || []).length ? `<button class="btn b-gold" data-act="undoRoll" style="min-height:46px">${ICON.back} Annuler la dernière</button>` : ""}
     <button class="btn b-ghost" data-act="sound" style="min-height:46px">${ICON.bell} Son ${S.settings.sound !== false ? "activé" : "coupé"}</button></div>
   ${groups.size ? `<div class="sect-dark">À rouler · ${totalLeft} brioche${totalLeft > 1 ? "s" : ""}</div>
-  <div class="quick big">${["normale", "cornet", "petite"].filter(k => groups.has(k)).map(k => `<button class="qk ${k}" data-rollg="${k}"><span class="n">${groups.get(k).n}</span><span class="t"><b>${({normale: "Normale", cornet: "Cornet", petite: "Petite"})[k] + (groups.get(k).n > 1 ? "s" : "")}</b></span><span class="go">+1</span></button>`).join("")}</div>` : ""}
+  <div class="quick big">${["normale", "cornet", "petite"].filter(k => groups.has(k)).map(k => `<button class="qk ${k}" data-rollg="${k}"><span class="n">${groups.get(k).n}</span><span class="t"><b>${({normale: "Normale", cornet: "Cornet", petite: "Cône"})[k] + (groups.get(k).n > 1 ? "s" : "")}</b></span><span class="go">+1</span></button>`).join("")}</div>` : ""}
   ${groups.size ? "" : `<div class="scr-empty">${kurtosSVG("sucre", "scr")}Rien à rouler pour le moment.<br><span style="font-size:17px;opacity:.7">Les nouvelles brioches s'affichent automatiquement.</span></div>`}`;
 }
 function pScreen(kind) {
@@ -1347,6 +1379,42 @@ function pAtelier(os) {
       ${o.note ? `<div class="note">📝 ${esc(o.note)}</div>` : ""}
       <div class="kc-f">${btn(o)}</div></div>`).join("")}</div>`
     : `<div class="scr-empty">${kurtosSVG("garnie", "scr")}Rien à cuire ni à préparer pour le moment.<br><span style="font-size:17px;opacity:.7">Les brioches roulées s'affichent automatiquement.</span></div>`}`;
+}
+// ---------- bilan du jour (protégé par un code) ----------
+async function hashCode(c) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("kk-bilan:" + c)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+function pBilan() {
+  const setup = !S.settings.bilanHash;
+  if (setup || !S.bilanOk) return `<div class="card setcard" style="max-width:420px;margin:30px auto;text-align:center">
+    <h2 style="margin:0 0 6px;color:var(--bordeaux)">🔒 Bilan du jour</h2>
+    <p class="muted" style="font-weight:700">${setup ? "Choisissez un code (4 à 8 chiffres) pour protéger le bilan." : "Entrez le code pour voir le bilan."}</p>
+    <input class="inp" id="bcode" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="Code" style="text-align:center;font-size:28px;letter-spacing:8px;font-weight:900">
+    ${setup ? `<input class="inp" id="bcode2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="Retapez le code" style="text-align:center;font-size:28px;letter-spacing:8px;font-weight:900;margin-top:8px">` : ""}
+    <button class="btn b-red" data-act="${setup ? "bilanSetup" : "bilanUnlock"}" style="width:100%;margin-top:12px">${setup ? "Enregistrer le code" : "Ouvrir"}</button></div>`;
+  const os = orders().filter(o => o.status !== "annulee");
+  const per = new Map(); let briochesN = 0, offerts = 0, offertsMt = 0;
+  os.forEach(o => {
+    o.items.forEach(i => { const k = i.name; const e = per.get(k) || {name: k, qty: 0, amount: 0, petite: !!i.petite}; e.qty += i.qty; e.amount += lineTotal(i); per.set(k, e); briochesN += i.qty; });
+    if (o.reward && o.reward.amount) { offerts++; offertsMt += +o.reward.amount; }
+  });
+  const total = os.reduce((s, o) => s + (+o.total || 0), 0);
+  const rows = [...per.values()].sort((a, b) => b.qty - a.qty);
+  const sub = f => rows.filter(f).reduce((s, r) => s + r.qty, 0);
+  const annul = orders().filter(o => o.status === "annulee").length;
+  return `<div class="toolbar"><h2 class="sect-title" style="margin:0;flex:1"><span class="star">★</span> Bilan du jour · ${dayKey().split("-").reverse().join("/")}</h2>
+    <button class="btn b-ghost" data-act="bilanChange">Changer le code</button><button class="btn b-choco" data-act="bilanLock">🔒 Verrouiller</button></div>
+  <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:16px">
+    <div class="stat" style="--c:var(--red)"><div class="v">${os.length}</div><div class="l">Commandes</div></div>
+    <div class="stat" style="--c:var(--gold)"><div class="v">${briochesN}</div><div class="l">Brioches vendues</div></div>
+    <div class="stat" style="--c:var(--noisette)"><div class="v">${sub(r => !r.petite)}</div><div class="l">Normales</div></div>
+    <div class="stat" style="--c:#c46d17"><div class="v">${sub(r => r.petite)}</div><div class="l">Cônes</div></div>
+    <div class="stat" style="--c:var(--green)"><div class="v" style="font-size:30px">${eur(total)}</div><div class="l">Total du jour</div></div>
+  </div>
+  <div class="card" style="padding:8px 14px">
+    <table class="btab"><thead><tr><th>Brioche</th><th>Quantité</th><th>Montant</th></tr></thead><tbody>
+    ${rows.length ? rows.map(r => `<tr><td>${esc(r.name)}</td><td><b>${r.qty}</b></td><td>${eur(r.amount)}</td></tr>`).join("") : `<tr><td colspan="3" class="muted" style="text-align:center;padding:24px">Aucune vente pour l'instant.</td></tr>`}
+    ${offerts ? `<tr><td>🎁 Brioches offertes (fidélité)</td><td><b>${offerts}</b></td><td>−${eur(offertsMt)}</td></tr>` : ""}
+    </tbody><tfoot><tr><td>Total</td><td>${briochesN}</td><td>${eur(total)}</td></tr></tfoot></table></div>
+  <p class="muted" style="font-weight:700;font-size:13.5px">Montants indicatifs (ce n'est pas une caisse)${annul ? ` · ${annul} commande${annul > 1 ? "s" : ""} annulée${annul > 1 ? "s" : ""} non comptée${annul > 1 ? "s" : ""}` : ""}. Le bilan repart à zéro avec les commandes, à ${esc(S.settings.resetTime)}.</p>`;
 }
 let audioCtx = null;
 function beep() {
@@ -1661,8 +1729,8 @@ function pParametres() {
     <button class="btn b-ghost" data-act="testTicket" style="width:100%">${ICON.print} Ticket d'essai</button>
    </div>
    <div class="card setcard"><h3>📱 Tablettes</h3>
-    <p class="muted" style="font-weight:700;margin-top:0;font-size:14px">Ouvrez ce même lien sur chaque tablette (connectées au même compte), puis choisissez son écran. Chaque tablette retient son écran.</p>
-    <div class="row" style="margin-bottom:10px"><button class="btn b-red" data-go="commande">Caisse</button><button class="btn b-ghost" data-go="roulage">Roulage</button><button class="btn b-gold" data-go="atelier">Cuisine + Préparation</button></div>
+    <p class="muted" style="font-weight:700;margin-top:0;font-size:14px">Un lien par tablette : chacune n'affiche que son écran.</p>
+    ${["caisse", "roulage", "cuisine"].map(k => { const u = location.href.split(/[?#]/)[0] + "?ecran=" + k; return `<div class="srow"><span class="lab">${({caisse: "Caisse", roulage: "Roulage", cuisine: "Cuisine + Préparation"})[k]}<small style="user-select:text">${esc(u)}</small></span><button class="btn b-ghost" data-copy="${esc(u)}" style="min-height:44px;font-size:14px">Copier</button></div>`; }).join("")}
     <div class="srow"><span class="lab">Synchronisation<small id="infoSync"></small></span></div>
     ${CLOUD ? `<div class="srow"><span class="lab">Accès du stand<small>Protégé par mot de passe</small></span><button class="btn b-ghost" data-act="changePass" style="min-height:44px;font-size:14px">Changer le mot de passe</button><button class="btn b-ghost" data-act="logout" style="min-height:44px;font-size:14px">Se déconnecter</button></div>` : ""}
     <div class="srow"><span class="lab">Son des nouvelles commandes<small>Roulage, cuisine et préparation</small></span><button class="switch ${s.sound !== false ? "on" : ""}" data-sw="sound"></button></div>
@@ -1899,6 +1967,10 @@ document.addEventListener("click", e => {
       commitSettings({...S.settings, options: opts}); toast("Suppléments enregistrés", "ok"); render();
     },
     saveSettings,
+    bilanSetup: async () => { const a = $("#bcode").value.trim(), b = $("#bcode2").value.trim(); if (!/^\d{4,8}$/.test(a)) return toast("Le code doit faire 4 à 8 chiffres", "err"); if (a !== b) return toast("Les deux codes ne sont pas identiques", "err"); commitSettings({...S.settings, bilanHash: await hashCode(a)}); S.bilanOk = true; toast("Code enregistré", "ok"); render(); },
+    bilanUnlock: async () => { const a = $("#bcode").value.trim(); if (await hashCode(a) === S.settings.bilanHash) { S.bilanOk = true; render(); } else { toast("Code incorrect", "err"); $("#bcode").value = ""; $("#bcode").focus(); } },
+    bilanLock: () => { S.bilanOk = false; render(); },
+    bilanChange: () => { const {bilanHash, ...rest} = S.settings; S.settings = Object.assign({}, rest); S.bilanOk = false; render(); toast("Choisissez le nouveau code", ""); },
     addFill: () => { $("#fillList").insertAdjacentHTML("beforeend", `<div class="optrow fillrow" data-fid="${uid("f")}"><input class="inp on" placeholder="Nom du fourrage"><input class="inp pr op" type="number" step="0.1" min="0" value="1.5"><button class="ib" data-delopt="x">${ICON.trash}</button></div>`); },
     saveFills: () => {
       const fillings = [...document.querySelectorAll(".fillrow")].map(r => ({id: r.dataset.fid, name: r.querySelector(".on").value.trim().slice(0, 30), price: Math.max(0, Math.round((parseFloat(String(r.querySelector(".op").value).replace(",", ".")) || 0) * 100) / 100)})).filter(f => f.name);
@@ -1945,6 +2017,7 @@ document.addEventListener("change", async e => {
 });
 $("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
 $("#loginForm").addEventListener("submit", e => { e.preventDefault(); doLogin(); });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && (e.target.id === "bcode" || e.target.id === "bcode2")) { const b = document.querySelector('[data-act="bilanSetup"],[data-act="bilanUnlock"]'); if (b) b.click(); } });
 function loadLogoImg() { if (S.logo) { S._logoImg = new Image(); S._logoImg.src = S.logo; } else S._logoImg = null; }
 
 // ---------- horloge / tâches périodiques ----------
@@ -1967,7 +2040,7 @@ window.addEventListener("online", () => { if (CLOUD && !S.db) connectCloud(); fl
 window.addEventListener("error", e => { console.error(e.error || e.message); });
 window.addEventListener("unhandledrejection", e => { console.error(e.reason); });
 applyTheme(); loadLogoImg();
-{ const h = location.hash.slice(1); if (h && PAGES.some(p => p.id === h)) S.page = h; }
+{ const h = location.hash.slice(1); if (h && PAGES.some(p => p.id === h)) S.page = h; if (LOCK && (!h || !allowed(S.page))) S.page = LOCKS[LOCK][0]; }
 history.replaceState(null, "", "#" + S.page);
 runCleanup();          // nettoyage immédiat des données locales d'une journée passée
 render(); tick();
