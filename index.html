@@ -218,6 +218,7 @@ body.screen #snow{opacity:.35}
 .kc{background:var(--blanc);border-radius:24px;overflow:hidden;box-shadow:0 18px 40px -16px rgba(0,0,0,.6);display:flex;flex-direction:column;border:4px solid transparent}
 .kc.w1{border-color:#f0b955}.kc.w2{border-color:#ff5252;animation:pulse 1.4s infinite}
 .kc.dim{opacity:.55}
+.kc.oven{border-color:#f0a24a}.kc.oven .kc-h{background:#7a3a12}
 .kc-h{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--choco);color:var(--blanc)}
 .kc-h .bn{font-size:54px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;color:var(--gold2)}
 .kc-h .bn small{font-size:22px;opacity:.7;margin-right:2px}
@@ -1366,19 +1367,23 @@ function pScreen(kind) {
     : `<div class="scr-empty">${kurtosSVG(kind === "cuisine" ? "sucre" : "garnie", "scr")}${kind === "cuisine" ? "Rien à cuire pour le moment." : "Aucune commande à préparer."}<br><span style="font-size:17px;opacity:.7">Les nouvelles commandes s'affichent automatiquement.</span></div>`}`;
 }
 function pAtelier(os) {
-  const list = os.filter(o => ["roulee", "cuisson", "preparation", "prete"].includes(o.status));
+  const aFour = os.filter(o => o.status === "roulee");
+  const auFour = os.filter(o => ["cuisson", "preparation", "prete"].includes(o.status));
   const enRoulage = os.filter(o => o.status === "nouvelle").length;
-  const agg = {}; list.filter(o => o.status === "roulee" || o.status === "cuisson").forEach(o => o.items.forEach(i => agg[itemName(i)] = (agg[itemName(i)] || 0) + i.qty));
-  const btn = o => `<button class="btn b-green" data-st="${o.id}|terminee">${ICON.check} Commande terminée</button>`;
-  return `<div class="scr-h"><h2>🔥 Cuisine + Préparation</h2><span class="sub">Commandes roulées, dans l'ordre d'arrivée · touchez « Commande terminée » quand elle est remise${enRoulage ? ` · ${enRoulage} commande${enRoulage > 1 ? "s" : ""} en cours de roulage` : ""}</span><span style="flex:1"></span>
-    <button class="btn b-ghost" data-act="sound" style="min-height:46px">${ICON.bell} Son ${S.settings.sound !== false ? "activé" : "coupé"}</button></div>
-  ${Object.keys(agg).length ? `<div class="sumbar"><div class="s" style="border-color:transparent;background:none;padding-left:0">À cuire :</div>${Object.entries(agg).map(([n, q]) => `<div class="s"><b>${q}</b>${esc(n)}</div>`).join("")}</div>` : ""}
-  ${list.length ? `<div class="kgrid">${list.map(o => `<div class="kc ${waitCls(o)}">
-      <div class="kc-h"><div class="bn"><small>n°</small>${pad3(o.num)}</div><div class="meta"><span class="st st-${o.status}" style="font-size:15px">${STATUS[o.status].label}</span><br>${hm(o.createdAt)} · <span class="wait ${waitCls(o)}" style="color:inherit;background:rgba(255,255,255,.15)">${waitMin(o)} min</span></div></div>
+  const agg = {}; aFour.forEach(o => o.items.forEach(i => agg[itemName(i)] = (agg[itemName(i)] || 0) + i.qty));
+  const sinceOven = o => Math.max(0, Math.floor((Date.now() - ((o.times || {}).cuisson || o.createdAt)) / 60000));
+  const card = (o, oven) => `<div class="kc ${waitCls(o)} ${oven ? "oven" : ""}">
+      <div class="kc-h"><div class="bn"><small>n°</small>${pad3(o.num)}</div><div class="meta">${oven ? `<span class="st st-cuisson" style="font-size:15px">🔥 Au four · ${sinceOven(o)} min</span>` : `<span class="st st-roulee" style="font-size:15px">Roulée</span>`}<br>${hm(o.createdAt)} · <span class="wait ${waitCls(o)}" style="color:inherit;background:rgba(255,255,255,.15)">${waitMin(o)} min</span></div></div>
       ${o.name ? `<div class="who">${esc(o.name)}</div>` : ""}<ul>${o.items.map(i => `<li><span class="x">${i.qty}×</span>${itemHtml(i)}</li>`).join("")}</ul>
       ${o.note ? `<div class="note">📝 ${esc(o.note)}</div>` : ""}
-      <div class="kc-f">${btn(o)}</div></div>`).join("")}</div>`
-    : `<div class="scr-empty">${kurtosSVG("garnie", "scr")}Rien à cuire ni à préparer pour le moment.<br><span style="font-size:17px;opacity:.7">Les brioches roulées s'affichent automatiquement.</span></div>`}`;
+      <div class="kc-f">${oven ? `<button class="ib" data-st="${o.id}|roulee" title="Pas encore au four">${ICON.back}</button><button class="btn b-green" data-st="${o.id}|terminee">${ICON.check} Commande terminée</button>` : `<button class="btn b-red" data-st="${o.id}|cuisson">${ICON.fire} Mise au four</button>`}</div></div>`;
+  return `<div class="scr-h"><h2>🔥 Cuisine + Préparation</h2><span class="sub">${enRoulage ? `${enRoulage} commande${enRoulage > 1 ? "s" : ""} en cours de roulage` : "Dans l'ordre d'arrivée"}</span><span style="flex:1"></span>
+    <button class="btn b-ghost" data-act="sound" style="min-height:46px">${ICON.bell} Son ${S.settings.sound !== false ? "activé" : "coupé"}</button></div>
+  ${!aFour.length && !auFour.length ? `<div class="scr-empty">${kurtosSVG("garnie", "scr")}Rien à cuire ni à préparer pour le moment.<br><span style="font-size:17px;opacity:.7">Les brioches roulées s'affichent automatiquement.</span></div>` : ""}
+  ${aFour.length ? `<div class="sect-dark">À mettre au four · ${aFour.length}</div>
+    ${Object.keys(agg).length ? `<div class="sumbar">${Object.entries(agg).map(([n, q]) => `<div class="s"><b>${q}</b>${esc(n)}</div>`).join("")}</div>` : ""}
+    <div class="kgrid">${aFour.map(o => card(o, false)).join("")}</div>` : ""}
+  ${auFour.length ? `<div class="sect-dark" style="margin-top:22px">🔥 Au four · ${auFour.length}</div><div class="kgrid">${auFour.map(o => card(o, true)).join("")}</div>` : ""}`;
 }
 // ---------- bilan du jour (protégé par un code) ----------
 async function hashCode(c) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("kk-bilan:" + c)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
