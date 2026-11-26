@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6e1020">
+<meta name="robots" content="noindex">
+<title>Ma carte fidélité — Kürtőskalács</title>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--red:#a3192d;--bordeaux:#6e1020;--choco:#3b2116;--noisette:#a8683a;--creme:#f6ecdc;--beige:#ead9bd;--blanc:#fffaf2;--gold:#c9a24a;--gold2:#e6c878;--green:#2f6b3e;--muted:#7c6352}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:Nunito,system-ui,sans-serif;color:var(--choco);background:linear-gradient(170deg,var(--bordeaux) 0,var(--red) 230px,var(--creme) 231px);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+#snow i{position:absolute;top:-20px;color:#fff;opacity:.5;font-style:normal;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh) rotate(260deg)}}
+@media (prefers-reduced-motion:reduce){#snow{display:none}*{animation:none!important}}
+.wrap{position:relative;z-index:1;max-width:460px;margin:0 auto;padding:18px 16px 40px}
+.top{color:var(--blanc);text-align:center;padding:6px 0 18px}
+.top .st{font-family:"Playfair Display",serif;font-size:26px;font-weight:800}
+.top .sub{opacity:.85;font-weight:700;font-size:14px}
+.card{background:linear-gradient(160deg,#fffaf2,#f6e7cf);border:3px solid var(--gold);border-radius:28px;padding:18px;box-shadow:0 20px 40px -18px rgba(59,33,22,.55);position:relative;overflow:hidden}
+.card::before{content:"★ ✦ ★";position:absolute;right:16px;top:12px;color:var(--gold);letter-spacing:4px}
+.card.full{background:linear-gradient(160deg,#fff7e0,#f3d9a0);animation:glow 2s infinite}
+@keyframes glow{50%{box-shadow:0 0 0 7px rgba(201,162,74,.4)}}
+.lbl{font-weight:900;color:var(--noisette);font-size:12.5px;text-transform:uppercase;letter-spacing:1px}
+.name{font-family:"Playfair Display",serif;font-size:34px;font-weight:800;color:var(--bordeaux);line-height:1.1;margin:2px 0 12px;word-break:break-word}
+.stamps{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.slot{aspect-ratio:6/7;background:rgba(255,255,255,.65);border-radius:14px;display:grid;place-items:center;padding:4px}
+.stamp{width:100%;height:100%}.stamp.new{animation:pop .6s}
+@keyframes pop{40%{transform:scale(1.3)}}
+.prog{display:flex;align-items:baseline;gap:10px;margin-top:14px;flex-wrap:wrap}
+.prog b{font-size:34px;color:var(--bordeaux)}
+.prog span{font-weight:800;font-size:16px}
+.gift{margin-top:14px;background:var(--green);color:#fff;border-radius:18px;padding:14px;text-align:center;font-weight:900;font-size:18px}
+.gift .g{font-size:46px;display:block;animation:pop 1.2s infinite}
+.box{background:var(--blanc);border-radius:24px;padding:16px;margin-top:16px;box-shadow:0 10px 24px -14px rgba(59,33,22,.45);border:1px solid rgba(168,104,58,.2)}
+.box h2{font-family:"Playfair Display",serif;margin:0 0 8px;color:var(--bordeaux);font-size:21px}
+.qr{width:240px;max-width:78%;margin:6px auto;background:#fff;padding:8px;border-radius:14px}
+.qr svg{width:100%;height:auto;display:block}
+.muted{color:var(--muted);font-weight:700;font-size:14px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{flex:1;min-height:50px;border-radius:99px;border:2px solid var(--beige);background:#fff;font-weight:900;font-size:15px;color:var(--choco);font-family:inherit;cursor:pointer}
+.btn.red{background:linear-gradient(180deg,var(--red),var(--bordeaux));color:#fff;border:0}
+.ev{display:flex;gap:10px;padding:9px 2px;border-bottom:1px dashed var(--beige);align-items:flex-start}
+.ev .d{font-weight:900;color:var(--muted);min-width:48px}
+.ev .t{flex:1;font-weight:800}.ev .t small{display:block;color:var(--muted);font-weight:700}
+.ev b{color:var(--green);font-size:18px}.ev b.neg{color:#c62828}
+.center{text-align:center}
+.state{background:var(--blanc);border-radius:24px;padding:28px 18px;text-align:center;font-weight:800}
+.note{font-size:12.5px;color:var(--muted);font-weight:700;text-align:center;margin-top:14px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--choco);color:#fff;padding:12px 20px;border-radius:99px;font-weight:800;z-index:9;border:2px solid var(--gold)}
+.celebr{position:fixed;inset:0;pointer-events:none;z-index:8}
+.celebr i{position:absolute;top:-20px;font-style:normal;font-size:26px;animation:fall 2.6s linear forwards}
+</style>
+</head>
+<body>
+<div id="snow"></div>
+<div class="wrap">
+  <div class="top"><div class="st" id="stand">Kürtőskalács</div><div class="sub">Ma carte fidélité · 10 brioches = 1 offerte</div></div>
+  <div id="app"><div class="state">Chargement de votre carte…</div></div>
+</div>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const LS = {get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }};
+const CFG = window.KK_CONFIG || {};
+
+// identifiant de la carte : dans le lien (?c=...) ou mémorisé sur ce téléphone
+function readToken() {
+  const u = new URL(location.href);
+  const t = (u.searchParams.get("c") || (location.hash.match(/c=([0-9a-f]{32})/i) || [])[1] || "").toLowerCase();
+  if (/^[0-9a-f]{32}$/.test(t)) { LS.set("kk_card_token", t); return t; }
+  return LS.get("kk_card_token", "");
+}
+const TOKEN = readToken();
+const myUrl = () => { const u = new URL(location.href.split("#")[0]); u.search = "?c=" + TOKEN; return u.href; };
+
+function stampSVG(on, i, fresh) {
+  const id = "s" + i + (on ? "a" : "b");
+  return `<svg viewBox="0 0 60 70" class="stamp ${fresh ? "new" : ""}" aria-label="${on ? "brioche validée" : "brioche à venir"}"><defs><linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="${on ? "#8f4a1d" : "#d8cbb8"}"/><stop offset=".45" stop-color="${on ? "#e09a52" : "#efe5d6"}"/><stop offset="1" stop-color="${on ? "#8f4a1d" : "#d8cbb8"}"/></linearGradient><clipPath id="${id}c"><path d="M18 14h24l4 44H14z"/></clipPath></defs>
+  <ellipse cx="30" cy="62" rx="22" ry="5" fill="${on ? "#b07c4a" : "#e6dccb"}"/>
+  <path d="M18 14h24l4 44H14z" fill="url(#${id})" ${on ? "" : 'stroke="#cdbda5" stroke-dasharray="3 3"'}/>
+  <g clip-path="url(#${id}c)" stroke="${on ? "#6e3412" : "#d6c8b2"}" stroke-width="2.2" fill="none">${[0, 1, 2, 3, 4].map(k => `<path d="M10 ${16 + k * 10} Q30 ${22 + k * 10} 50 ${28 + k * 10}"/>`).join("")}</g>
+  <ellipse cx="30" cy="14" rx="12" ry="3.4" fill="${on ? "#f3d6a6" : "#f4ede2"}"/>
+  ${on ? `<circle cx="46" cy="14" r="9" fill="#2f6b3e" stroke="#fff" stroke-width="2"/><path d="M41.5 14l3 3 6-6" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` : ""}</svg>`;
+}
+function toast(m) { const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+function celebrate() {
+  const d = document.createElement("div"); d.className = "celebr";
+  d.innerHTML = Array.from({length: 28}, (_, i) => `<i style="left:${Math.random() * 100}%;animation-delay:${Math.random() * .8}s;color:${["#c9a24a", "#e6c878", "#a3192d", "#2f6b3e"][i % 4]}">★</i>`).join("");
+  document.body.appendChild(d); setTimeout(() => d.remove(), 3500);
+}
+async function qrSVG(text) {
+  if (!window.qrcode) await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+  const q = window.qrcode(0, "M"); q.addData(text); q.make(); return q.createSvgTag({cellSize: 6, margin: 3, scalable: true});
+}
+
+let SB = null, lastQR = "";
+function render(c, stale) {
+  const st = c.stats || {}, full = st.available > 0 && st.on_card === 0, n = full ? 10 : (st.on_card || 0), left = 10 - n;
+  const prev = LS.get("kk_card_last", null);
+  const prevN = prev && prev.token === TOKEN ? prev.n : n;
+  if (c.stand) $("#stand").textContent = c.stand;
+  document.title = "Carte fidélité de " + c.prenom;
+  const lab = {achat: "Brioches achetées", annulation: "Correction (annulation)", correction: "Correction", cadeau: "Brioche offerte utilisée 🎁"};
+  $("#app").innerHTML = `
+  <div class="card ${full ? "full" : ""}">
+    <div class="lbl">Carte fidélité</div><div class="name">${esc(c.prenom)}</div>
+    <div class="stamps">${Array.from({length: 10}, (_, i) => `<div class="slot">${stampSVG(i < n, i, i < n && i >= prevN)}</div>`).join("")}</div>
+    <div class="prog"><b>${n}/10</b><span>${full ? "Carte complète !" : `Plus que ${left} brioche${left > 1 ? "s" : ""} avant votre offerte !`}</span></div>
+    ${st.available > 0 ? `<div class="gift"><span class="g">🎁</span>${st.available > 1 ? st.available + " brioches offertes vous attendent !" : "Une brioche offerte vous attend !"}<br><span style="font-weight:700;font-size:14px">Montrez cette carte au stand.</span></div>` : ""}
+    ${st.used ? `<p class="muted center" style="margin:12px 0 0">Déjà ${st.used} brioche${st.used > 1 ? "s" : ""} offerte${st.used > 1 ? "s" : ""} profitée${st.used > 1 ? "s" : ""} · ${st.total} achetée${st.total > 1 ? "s" : ""} au total</p>` : ""}
+  </div>
+  ${stale ? `<p class="note">⚠️ Pas de connexion : dernière version enregistrée sur ce téléphone.</p>` : ""}
+  <div class="box center"><h2>Mon QR code</h2><div class="muted">À montrer au stand à chaque achat</div>
+    <div class="qr" id="qr">…</div>
+    <div class="btns"><button class="btn" data-a="copy">Copier mon lien</button><button class="btn red" data-a="reload">Actualiser</button></div>
+    <p class="muted" style="margin:10px 0 0;font-size:12.5px">Astuce : ajoutez cette page à l'écran d'accueil de votre téléphone (menu Partager → « Sur l'écran d'accueil »).</p></div>
+  <div class="box"><h2>Mon historique</h2>${(c.events || []).length ? c.events.map(e => `<div class="ev"><span class="d">${new Date(e.at).toLocaleDateString("fr-FR", {day: "2-digit", month: "2-digit"})}</span><span class="t">${lab[e.kind] || e.kind}${e.label ? `<small>${esc(e.label)}</small>` : ""}</span><b class="${e.delta < 0 ? "neg" : ""}">${e.kind === "cadeau" ? "" : (e.delta > 0 ? "+" : "") + e.delta}</b></div>`).join("") : `<div class="muted">Vos achats apparaîtront ici.</div>`}</div>
+  <p class="note">Carte anonyme : seul votre prénom est enregistré. Personne d'autre ne peut voir ou modifier votre carte.</p>`;
+  if (lastQR) $("#qr").innerHTML = lastQR;
+  qrSVG(myUrl()).then(svg => { lastQR = svg; const q = $("#qr"); if (q) q.innerHTML = svg; }).catch(() => { const q = $("#qr"); if (q) q.textContent = "QR indisponible hors connexion"; });
+  if (n > prevN || (full && !(prev && prev.full))) celebrate();
+  LS.set("kk_card_last", {token: TOKEN, n, full, data: c});
+}
+function showState(html) { $("#app").innerHTML = `<div class="state">${html}</div>`; }
+async function load() {
+  if (!TOKEN) return showState("Aucune carte sur ce téléphone.<br><span class='muted'>Scannez le QR code donné au stand pour ouvrir votre carte.</span>");
+  const cached = LS.get("kk_card_last", null);
+  try {
+    if (!SB) { if (!window.supabase) throw new Error("offline"); SB = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {auth: {persistSession: false}}); }
+    const {data, error} = await SB.rpc("get_card", {p_token: TOKEN});
+    if (error) throw error;
+    if (!data) return showState("Carte introuvable.<br><span class='muted'>Vérifiez le lien ou demandez au stand.</span>");
+    render(data, false);
+  } catch (e) {
+    if (cached && cached.token === TOKEN && cached.data) render(cached.data, true);
+    else showState("Connexion impossible pour le moment.<br><span class='muted'>Réessayez dans un instant.</span>");
+  }
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-a]"); if (!b) return;
+  if (b.dataset.a === "reload") load().then(() => toast("Carte à jour"));
+  if (b.dataset.a === "copy") { const u = myUrl(); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast("Lien copié"), () => prompt("Votre lien :", u)); }
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+setInterval(() => { if (!document.hidden) load(); }, 20000);
+(function snow() { let h = ""; for (let i = 0; i < 14; i++) h += `<i style="left:${Math.random() * 100}%;font-size:${8 + Math.random() * 10}px;animation-duration:${14 + Math.random() * 16}s;animation-delay:${-Math.random() * 30}s">❄</i>`; $("#snow").innerHTML = h; })();
+load();
+</script>
+</body>
+</html>
