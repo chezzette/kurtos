@@ -403,13 +403,13 @@ body.screen #snow{opacity:.35}
 <div id="printArea"></div>
 <div id="login"><form class="lbox" id="loginForm" autocomplete="on">
   <div class="lart" id="loginArt"></div>
-  <h2>Connexion du stand</h2>
-  <p class="muted" style="text-align:center;font-weight:700;margin:0 0 14px">Réservé à vos tablettes. Vos clients n'ont jamais accès à cette page.</p>
-  <div class="field"><label>E-mail du stand</label><input class="inp" id="lgEmail" type="email" autocomplete="username" required></div>
-  <div class="field"><label>Mot de passe</label><input class="inp" id="lgPass" type="password" autocomplete="current-password" minlength="8" required></div>
+  <h2 id="lgTitle">Mot de passe du stand</h2>
+  <p class="muted" id="lgSub" style="text-align:center;font-weight:700;margin:0 0 14px">Réservé à vos tablettes. À taper une seule fois sur chaque tablette.</p>
+  <input id="lgEmail" type="email" autocomplete="username" hidden>
+  <div class="field"><label id="lgPassLbl">Mot de passe</label><input class="inp" id="lgPass" type="password" autocomplete="current-password" minlength="8" required></div>
+  <div class="field" id="lgConfRow" style="display:none"><label>Retapez le mot de passe</label><input class="inp" id="lgPass2" type="password" autocomplete="new-password" minlength="8"></div>
   <div class="lmsg" id="lgMsg"></div>
-  <button class="btn b-red" type="submit" style="width:100%">Se connecter</button>
-  <button class="btn b-ghost" type="button" data-act="signup" style="width:100%;margin-top:10px;font-size:14px">Première fois ? Créer le compte du stand</button>
+  <button class="btn b-red" type="submit" id="lgBtn" style="width:100%">Entrer</button>
 </form></div>
 <style id="pageStyle"></style>
 
@@ -831,24 +831,49 @@ async function waitSupabaseLib() {
   for (let i = 0; i < 50; i++) { if (window.supabase && window.supabase.createClient) return window.supabase; await sleep(100); }
   return null;
 }
-function showLogin(msg, cls = "err") {
+const STAND_EMAIL = () => CFG.standEmail || "stand@kurtoskalacs.app";
+async function showLogin(msg, cls = "err") {
   $("#loginArt").innerHTML = kurtosSVG("cannelle", "login");
+  $("#lgEmail").value = STAND_EMAIL();
+  let ready = true;
+  try { const r = await SB.rpc("stand_ready"); if (!r.error) ready = !!r.data; } catch {}
+  S.setupMode = !ready;
+  $("#lgTitle").textContent = ready ? "Mot de passe du stand" : "Choisissez le mot de passe du stand";
+  $("#lgSub").textContent = ready ? "Réservé à vos tablettes. À taper une seule fois sur chaque tablette." : "Première ouverture : choisissez un mot de passe (8 caractères minimum). Il servira sur toutes vos tablettes. Notez-le bien.";
+  $("#lgConfRow").style.display = ready ? "none" : "";
+  $("#lgPass").autocomplete = ready ? "current-password" : "new-password";
+  $("#lgBtn").textContent = ready ? "Entrer" : "Créer le mot de passe";
   $("#login").classList.add("on"); $("#lgMsg").textContent = msg || ""; $("#lgMsg").className = "lmsg " + cls;
   S.mode = "login"; updateSync();
 }
-async function doLogin(signup) {
-  const email = $("#lgEmail").value.trim(), password = $("#lgPass").value;
-  if (!email || password.length < 8) { $("#lgMsg").textContent = "E-mail et mot de passe (8 caractères minimum) requis."; $("#lgMsg").className = "lmsg err"; return; }
-  $("#lgMsg").textContent = "Connexion…"; $("#lgMsg").className = "lmsg";
+async function doLogin() {
+  const email = STAND_EMAIL(), password = $("#lgPass").value;
+  const say = (m, c = "err") => { $("#lgMsg").textContent = m; $("#lgMsg").className = "lmsg " + c; };
+  if (password.length < 8) return say("Le mot de passe doit faire au moins 8 caractères.");
+  if (S.setupMode) {
+    if (password !== $("#lgPass2").value) return say("Les deux mots de passe ne sont pas identiques.");
+    if (/^(.)\1+$|^(12345678|123456789|azertyui|password|motdepasse)$/i.test(password)) return say("Mot de passe trop simple, choisissez-en un autre.");
+    say("Création du compte du stand…", "");
+    try { const c = await SB.rpc("setup_stand_account", {p_password: password}); if (c.error) return say(c.error.message); }
+    catch { return say("Réseau indisponible, réessayez."); }
+  }
+  say("Connexion…", "");
   try {
-    const r = signup ? await SB.auth.signUp({email, password}) : await SB.auth.signInWithPassword({email, password});
+    const r = await SB.auth.signInWithPassword({email, password});
     if (r.error) {
-      const m = /Invalid login/i.test(r.error.message) ? "E-mail ou mot de passe incorrect." : /not confirmed/i.test(r.error.message) ? "Confirmez d'abord votre e-mail (lien reçu dans votre boîte), puis reconnectez-vous." : /registered|exists/i.test(r.error.message) ? "Ce compte existe déjà : utilisez « Se connecter »." : r.error.message;
+      const m = /Invalid login/i.test(r.error.message) ? "Mot de passe incorrect." : /not confirmed/i.test(r.error.message) ? "Confirmez d'abord votre e-mail (lien reçu dans votre boîte), puis reconnectez-vous." : /registered|exists/i.test(r.error.message) ? "Ce compte existe déjà : utilisez « Se connecter »." : r.error.message;
       $("#lgMsg").textContent = m; $("#lgMsg").className = "lmsg err"; return;
     }
-    if (signup && !r.data.session) { $("#lgMsg").textContent = "Compte créé ! Ouvrez l'e-mail de confirmation, puis revenez vous connecter."; $("#lgMsg").className = "lmsg ok"; return; }
+    $("#lgPass").value = ""; $("#lgPass2").value = "";
     $("#login").classList.remove("on"); connect();
   } catch (e) { $("#lgMsg").textContent = "Réseau indisponible, réessayez."; $("#lgMsg").className = "lmsg err"; }
+}
+function changePassModal() {
+  openModal(`<div class="mh"><h2>Changer le mot de passe</h2><button class="x-btn" data-act="closeModal">×</button></div>
+  <div class="mb"><div class="field"><label>Nouveau mot de passe</label><input class="inp" id="np1" type="password" autocomplete="new-password" minlength="8"></div>
+  <div class="field"><label>Retapez-le</label><input class="inp" id="np2" type="password" autocomplete="new-password" minlength="8"></div>
+  <p class="muted" style="font-weight:700;font-size:13.5px">Les tablettes déjà connectées le restent.</p></div>
+  <div class="mf"><button class="btn b-ghost" data-act="closeModal">Annuler</button><button class="btn b-green" data-act="doChangePass">Enregistrer</button></div>`);
 }
 async function logout() { try { await SB.auth.signOut(); } catch {} S.db = null; showLogin("Déconnecté.", "ok"); }
 
@@ -1616,7 +1641,7 @@ function pParametres() {
     <p class="muted" style="font-weight:700;margin-top:0;font-size:14px">Ouvrez ce même lien sur chaque tablette (connectées au même compte), puis choisissez son écran. Chaque tablette retient son écran.</p>
     <div class="row" style="margin-bottom:10px"><button class="btn b-red" data-go="commande">Caisse</button><button class="btn b-ghost" data-go="roulage">Roulage</button><button class="btn b-gold" data-go="cuisine">Cuisine</button><button class="btn b-choco" data-go="preparation">Préparation</button></div>
     <div class="srow"><span class="lab">Synchronisation<small id="infoSync"></small></span></div>
-    ${CLOUD ? `<div class="srow"><span class="lab">Compte du stand<small>${esc(S.account || "")}</small></span><button class="btn b-ghost" data-act="logout" style="min-height:44px;font-size:14px">Se déconnecter</button></div>` : ""}
+    ${CLOUD ? `<div class="srow"><span class="lab">Accès du stand<small>Protégé par mot de passe</small></span><button class="btn b-ghost" data-act="changePass" style="min-height:44px;font-size:14px">Changer le mot de passe</button><button class="btn b-ghost" data-act="logout" style="min-height:44px;font-size:14px">Se déconnecter</button></div>` : ""}
     <div class="srow"><span class="lab">Son des nouvelles commandes<small>Roulage, cuisine et préparation</small></span><button class="switch ${s.sound !== false ? "on" : ""}" data-sw="sound"></button></div>
     <div class="field" style="margin-top:8px"><label>Remarques rapides (séparées par des virgules)</label><input class="inp" id="sNotes" value="${esc((s.quickNotes || []).join(", "))}"></div>
     ${S.db ? `<button class="btn b-ghost" data-act="pushCatalog" style="width:100%">Renvoyer le catalogue aux autres tablettes</button>` : ""}
@@ -1833,7 +1858,14 @@ document.addEventListener("click", e => {
     detachClient: () => { S.cart.client = null; S.cart.useReward = false; saveCart(); renderCart(); },
     toggleReward: () => { S.cart.useReward = !S.cart.useReward; saveCart(); renderCart(); },
     corrInc: () => { const i = $("#corrN"); i.value = Math.min(50, (+i.value || 0) + 1); }, corrDec: () => { const i = $("#corrN"); i.value = Math.max(-50, (+i.value || 0) - 1); },
-    signup: () => doLogin(true), logout,
+    logout, changePass: changePassModal,
+    doChangePass: async () => {
+      const a = $("#np1").value, b = $("#np2").value;
+      if (a.length < 8) return toast("8 caractères minimum", "err");
+      if (a !== b) return toast("Les deux mots de passe ne sont pas identiques", "err");
+      try { const r = await SB.auth.updateUser({password: a}); if (r.error) return toast(r.error.message, "err", 5000); closeModal(); toast("Mot de passe changé · utilisez-le sur les nouvelles tablettes", "ok", 5000); }
+      catch { toast("Réseau indisponible", "err"); }
+    },
     clearCart: () => { S.cart = {lines: [], note: ""}; saveCart(); renderProducts(); renderCart(); },
     openCart: () => $("#cart").classList.add("open"), closeCart: () => $("#cart").classList.remove("open"),
     newProduct: () => editProduct(null),
@@ -1889,7 +1921,7 @@ document.addEventListener("change", async e => {
   } catch { toast("Image illisible", "err"); }
 });
 $("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
-$("#loginForm").addEventListener("submit", e => { e.preventDefault(); doLogin(false); });
+$("#loginForm").addEventListener("submit", e => { e.preventDefault(); doLogin(); });
 function loadLogoImg() { if (S.logo) { S._logoImg = new Image(); S._logoImg.src = S.logo; } else S._logoImg = null; }
 
 // ---------- horloge / tâches périodiques ----------
