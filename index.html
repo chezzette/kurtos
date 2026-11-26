@@ -329,6 +329,9 @@ body.screen #snow{opacity:.35}
 .mf .btn{flex:1}
 .x-btn{width:48px;height:48px;border-radius:50%;background:var(--creme);font-size:26px;font-weight:900;color:var(--choco)}
 .okbig{text-align:center;padding:26px 22px 8px}
+.okqr{text-align:center;padding:20px 20px 0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.okqr .qrimg{background:#fff;padding:8px;border-radius:16px;border:3px solid var(--gold);max-width:80%}
+.okqr+.okbig{padding-top:6px}.okqr+.okbig .ck{display:none}.okqr+.okbig .nb{font-size:60px}
 .okbig .ck{width:84px;height:84px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;margin:0 auto 10px;font-size:48px;animation:pop .4s}
 .okbig .nb{font-size:96px;font-weight:900;color:var(--bordeaux);line-height:1;font-variant-numeric:tabular-nums;font-family:"Playfair Display",serif}
 .tkprev{background:#e9e1d4;border-radius:16px;padding:14px;text-align:center;max-height:55vh;overflow:auto}
@@ -1018,6 +1021,7 @@ const PAGES = [
   {id: "commandes", label: "Commandes", icon: "list", badge: true},
   {id: "fidelite", label: "Fidélité", icon: "star"},
   {id: "roulage", label: "Roulage", icon: "roll"},
+  {id: "atelier", label: "Cuisine + Prépa", icon: "fire"},
   {id: "cuisine", label: "Cuisine", icon: "fire"},
   {id: "preparation", label: "Préparation", icon: "chef"},
   {id: "catalogue", label: "Catalogue", icon: "book"},
@@ -1039,7 +1043,7 @@ function renderHeader() {
 }
 function renderNav() {
   const os = orders(), active = os.filter(o => o.status !== "terminee" && o.status !== "annulee").length;
-  const cnt = {roulage: os.filter(o => o.status === "nouvelle").length, cuisine: os.filter(o => o.status === "roulee" || o.status === "cuisson").length, preparation: os.filter(o => o.status === "preparation" || o.status === "prete").length};
+  const cnt = {atelier: os.filter(o => ["roulee", "cuisson", "preparation", "prete"].includes(o.status)).length, roulage: os.filter(o => o.status === "nouvelle").length, cuisine: os.filter(o => o.status === "roulee" || o.status === "cuisson").length, preparation: os.filter(o => o.status === "preparation" || o.status === "prete").length};
   $("#nav").innerHTML = PAGES.map(p => {
     const b = p.badge ? active : cnt[p.id];
     return `<button class="${p.id === S.page ? "on" : ""} ${p.cta ? "cta" : ""}" data-go="${p.id}">${ICON[p.icon]}<span class="lbl">${p.label}</span>${b ? `<span class="badge">${b}</span>` : ""}</button>`;
@@ -1047,9 +1051,9 @@ function renderNav() {
 }
 function render() {
   renderHeader(); renderNav(); updateSync();
-  document.body.classList.toggle("screen", S.page === "cuisine" || S.page === "preparation" || S.page === "roulage");
+  document.body.classList.toggle("screen", ["cuisine", "preparation", "roulage", "atelier"].includes(S.page));
   const m = $("#main"); m.className = S.page === "commande" ? "ordering" : "";
-  const f = {accueil: pAccueil, commande: pCommande, commandes: pCommandes, fidelite: pFidelite, roulage: pRoulage, cuisine: () => pScreen("cuisine"), preparation: () => pScreen("preparation"), catalogue: pCatalogue, parametres: pParametres}[S.page] || pAccueil;
+  const f = {accueil: pAccueil, commande: pCommande, commandes: pCommandes, fidelite: pFidelite, roulage: pRoulage, atelier: () => pScreen("atelier"), cuisine: () => pScreen("cuisine"), preparation: () => pScreen("preparation"), catalogue: pCatalogue, parametres: pParametres}[S.page] || pAccueil;
   m.innerHTML = banners() + f();
   if (S.page === "commande") { renderProducts(); renderCart(); }
   if (S.page === "parametres") refreshSettingsInfo();
@@ -1060,7 +1064,7 @@ function banners() {
   if (S.cleanBanner) h += `<div class="banner night">🌙 <span>Nouvelle journée : les commandes précédentes ont été effacées et le compteur repart à <b>001</b>.</span><button class="btn b-gold" data-act="hideBanner" style="min-height:44px">OK</button></div>`;
   const now = new Date(), cl = mins(S.settings.closingTime), cur = now.getHours() * 60 + now.getMinutes(), rs = mins(S.settings.resetTime);
   const closed = rs > cl ? (cur >= cl && cur < rs) : (cur >= cl || cur < rs);
-  if (closed && !["cuisine", "preparation", "roulage"].includes(S.page)) h += `<div class="banner warn">🌟 <span>Heure de fermeture passée (${esc(S.settings.closingTime)}). Les commandes seront effacées automatiquement à <b>${esc(S.settings.resetTime)}</b>.</span></div>`;
+  if (closed && !["cuisine", "preparation", "roulage", "atelier"].includes(S.page)) h += `<div class="banner warn">🌟 <span>Heure de fermeture passée (${esc(S.settings.closingTime)}). Les commandes seront effacées automatiquement à <b>${esc(S.settings.resetTime)}</b>.</span></div>`;
   if (S.db && S.catalogEmpty && S.page !== "commande") h += `<div class="banner warn">📦 <span>Le catalogue partagé est vide. Envoyez le catalogue de cet appareil aux autres tablettes.</span><button class="btn b-red" data-act="pushCatalog" style="min-height:44px">Envoyer le catalogue</button></div>`;
   return h;
 }
@@ -1112,8 +1116,8 @@ function setStatus(id, st) {
   write("orders/" + id, n);
   if (st === "prete") toast(`Commande n°${pad3(o.num)} prête !`, "ok");
   if (o.clientId) {
-    if (st === "terminee") rpcQueue("loyalty_award_order", {p_order_id: id}, "award");
-    else if (o.status === "terminee" || st === "annulee") rpcQueue("loyalty_revoke_order", {p_order_id: id, p_reason: st === "annulee" ? "Commande annulée" : "Commande remise en cours"}, "revoke");
+    if (st === "annulee") rpcQueue("loyalty_revoke_order", {p_order_id: id, p_reason: "Commande annulée"}, "revoke");
+    else if (o.status === "annulee") rpcQueue("loyalty_award_order", {p_order_id: id}, "award");
   }
 }
 
@@ -1235,15 +1239,18 @@ function validateOrder() {
   const order = {num, day, createdAt: now, status: "nouvelle", items, name, note: note.slice(0, 300), total: Math.max(0, Math.round((items.reduce((s, l) => s + lineTotal(l), 0) - rw) * 100) / 100), times: {nouvelle: now}, device: DEVICE,
     clientId: cli ? cli.id : null, reward: rw && cli ? {amount: rw} : null};
   write("orders/" + id, order);
+  if (cli) rpcQueue("loyalty_award_order", {p_order_id: id}, "award");
   if (rw && cli) rpcQueue("loyalty_use_reward", {p_client: cli.id, p_order_ref: id, p_label: "Commande n°" + pad3(num) + " du " + day.split("-").reverse().join("/")}, "reward");
   S.cart = {lines: [], note: ""}; saveCart();
   $("#cart")?.classList.remove("open");
   renderProducts(); renderCart();
   const o = {...order, id};
-  openModal(`<div class="okbig"><div class="ck">✓</div><div class="muted" style="font-weight:900;font-size:18px">Commande enregistrée</div><div class="nb">n°${pad3(num)}</div>${name ? `<div style="font-size:30px;font-weight:900;margin-top:6px">${esc(name)}</div>` : ""}
+  const newCard = cli && cli.isNew ? getClient(cli.id) : null;
+  openModal(`${newCard ? `<div class="okqr"><div style="font-weight:900;font-size:20px;color:var(--bordeaux)">⭐ Nouvelle carte fidélité de ${esc(newCard.prenom)}</div><div class="muted" style="font-weight:800">Le client scanne ce QR code ou le prend en photo</div><div class="qrimg" id="okqr" style="width:260px">Chargement…</div></div>` : ""}<div class="okbig"><div class="ck">✓</div><div class="muted" style="font-weight:900;font-size:18px">Commande enregistrée</div><div class="nb">n°${pad3(num)}</div>${name ? `<div style="font-size:30px;font-weight:900;margin-top:6px">${esc(name)}</div>` : ""}
     <div style="font-weight:800;margin-top:8px">${qtyOf(o)} brioche${qtyOf(o) > 1 ? "s" : ""} · ${eur(o.total)} <span class="muted">(indicatif)</span></div></div>
     <div class="mf"><button class="btn b-ghost" data-ticket="${id}">${ICON.print} Ticket</button><button class="btn b-red" data-act="closeModal">${ICON.plus} Commande suivante</button></div>`);
   clearTimeout(S.okT);
+  if (newCard) { qrSVG(cardUrl(newCard.token)).then(svg => { const q = $("#okqr"); if (q) q.innerHTML = svg; }).catch(() => { const q = $("#okqr"); if (q) q.textContent = "QR indisponible hors connexion : montrez-le plus tard depuis la page Fidélité."; }); return; }
   if (S.settings.autoTicket) setTimeout(() => openTicket(id), 350);
   else S.okT = setTimeout(() => { if ($("#modal .okbig")) closeModal(); }, 3500);
 }
@@ -1303,6 +1310,7 @@ function pRoulage() {
 }
 function pScreen(kind) {
   const os = orders();
+  if (kind === "atelier") return pAtelier(os);
   const list = kind === "cuisine" ? os.filter(o => o.status === "roulee" || o.status === "cuisson" || o.status === "nouvelle")
     : os.filter(o => o.status === "cuisson" || o.status === "preparation" || o.status === "prete");
   const agg = {}; (kind === "cuisine" ? list.filter(o => o.status !== "nouvelle") : list.filter(o => o.status === "preparation")).forEach(o => o.items.forEach(i => agg[itemName(i)] = (agg[itemName(i)] || 0) + i.qty));
@@ -1325,6 +1333,21 @@ function pScreen(kind) {
       <div class="kc-f">${o.status !== "nouvelle" ? `<button class="ib" data-back="${o.id}" title="Étape précédente">${ICON.back}</button>` : ""}${btn(o)}</div></div>`).join("")}</div>`
     : `<div class="scr-empty">${kurtosSVG(kind === "cuisine" ? "sucre" : "garnie", "scr")}${kind === "cuisine" ? "Rien à cuire pour le moment." : "Aucune commande à préparer."}<br><span style="font-size:17px;opacity:.7">Les nouvelles commandes s'affichent automatiquement.</span></div>`}`;
 }
+function pAtelier(os) {
+  const list = os.filter(o => ["roulee", "cuisson", "preparation", "prete"].includes(o.status));
+  const enRoulage = os.filter(o => o.status === "nouvelle").length;
+  const agg = {}; list.filter(o => o.status === "roulee" || o.status === "cuisson").forEach(o => o.items.forEach(i => agg[itemName(i)] = (agg[itemName(i)] || 0) + i.qty));
+  const btn = o => `<button class="btn b-green" data-st="${o.id}|terminee">${ICON.check} Commande terminée</button>`;
+  return `<div class="scr-h"><h2>🔥 Cuisine + Préparation</h2><span class="sub">Commandes roulées, dans l'ordre d'arrivée · touchez « Commande terminée » quand elle est remise${enRoulage ? ` · ${enRoulage} commande${enRoulage > 1 ? "s" : ""} en cours de roulage` : ""}</span><span style="flex:1"></span>
+    <button class="btn b-ghost" data-act="sound" style="min-height:46px">${ICON.bell} Son ${S.settings.sound !== false ? "activé" : "coupé"}</button></div>
+  ${Object.keys(agg).length ? `<div class="sumbar"><div class="s" style="border-color:transparent;background:none;padding-left:0">À cuire :</div>${Object.entries(agg).map(([n, q]) => `<div class="s"><b>${q}</b>${esc(n)}</div>`).join("")}</div>` : ""}
+  ${list.length ? `<div class="kgrid">${list.map(o => `<div class="kc ${waitCls(o)}">
+      <div class="kc-h"><div class="bn"><small>n°</small>${pad3(o.num)}</div><div class="meta"><span class="st st-${o.status}" style="font-size:15px">${STATUS[o.status].label}</span><br>${hm(o.createdAt)} · <span class="wait ${waitCls(o)}" style="color:inherit;background:rgba(255,255,255,.15)">${waitMin(o)} min</span></div></div>
+      ${o.name ? `<div class="who">${esc(o.name)}</div>` : ""}<ul>${o.items.map(i => `<li><span class="x">${i.qty}×</span>${itemHtml(i)}</li>`).join("")}</ul>
+      ${o.note ? `<div class="note">📝 ${esc(o.note)}</div>` : ""}
+      <div class="kc-f">${btn(o)}</div></div>`).join("")}</div>`
+    : `<div class="scr-empty">${kurtosSVG("garnie", "scr")}Rien à cuire ni à préparer pour le moment.<br><span style="font-size:17px;opacity:.7">Les brioches roulées s'affichent automatiquement.</span></div>`}`;
+}
 let audioCtx = null;
 function beep() {
   if (S.settings.sound === false) return;
@@ -1336,7 +1359,7 @@ function beep() {
 }
 function detectNew() {
   const ids = new Set(orders().filter(o => o.status === "nouvelle").map(o => o.id));
-  if (S.lastNew) { const fresh = [...ids].filter(i => !S.lastNew.has(i)); if (fresh.length && (S.page === "cuisine" || S.page === "preparation" || S.page === "roulage") && !fresh.every(i => i.endsWith("-" + DEVICE))) beep(); }
+  if (S.lastNew) { const fresh = [...ids].filter(i => !S.lastNew.has(i)); if (fresh.length && ["cuisine", "preparation", "roulage", "atelier"].includes(S.page) && !fresh.every(i => i.endsWith("-" + DEVICE))) beep(); }
   S.lastNew = ids;
 }
 
@@ -1441,7 +1464,7 @@ function openClient(id, keep) {
     <div id="qrbox"></div>
     <h3 style="margin:14px 0 6px;color:var(--bordeaux)">Historique</h3>
     <div class="hist">${evs.length ? evs.slice(0, 40).map(e => `<div class="hrow"><span class="hd">${new Date(e.created_at).toLocaleDateString("fr-FR", {day: "2-digit", month: "2-digit"})}</span><span class="hk">${lab[e.kind] || e.kind}${e.order_label ? `<small>${esc(e.order_label)}</small>` : ""}${e.reason ? `<small>Raison : ${esc(e.reason)}</small>` : ""}</span><b class="${e.delta < 0 ? "neg" : ""}">${e.kind === "cadeau" ? "🎁" : (e.delta > 0 ? "+" : "") + e.delta}</b></div>`).join("") : `<div class="muted" style="font-weight:700">Aucun mouvement pour l'instant.</div>`}</div>
-    <p class="muted" style="font-size:12.5px;font-weight:700">Les tampons sont ajoutés automatiquement quand une commande de ce client passe à « Terminée ». Les commandes annulées n'en donnent pas.</p>
+    <p class="muted" style="font-size:12.5px;font-weight:700">Les tampons sont ajoutés automatiquement dès que la commande du client est validée. Si la commande est annulée, ils sont retirés.</p>
   </div>`, true);
 }
 function openPicker() {
@@ -1489,7 +1512,7 @@ function createClient() {
   if (!prenom) return toast("Indiquez un prénom", "err");
   const id = newUuid(); write("clients/" + id, {prenom, token: newToken(), note: ""});
   toast(`Carte créée pour ${prenom}`, "ok");
-  if (S.page === "commande") attachClient(id); else { closeModal(); openClient(id); setTimeout(() => showQR(id), 100); }
+  if (S.page === "commande") { attachClient(id); S.cart.client.isNew = true; saveCart(); renderCart(); } else { closeModal(); openClient(id); setTimeout(() => showQR(id), 100); }
 }
 async function showQR(id) {
   const c = getClient(id); const box = $("#qrbox"); if (!c || !box) return;
@@ -1639,7 +1662,7 @@ function pParametres() {
    </div>
    <div class="card setcard"><h3>📱 Tablettes</h3>
     <p class="muted" style="font-weight:700;margin-top:0;font-size:14px">Ouvrez ce même lien sur chaque tablette (connectées au même compte), puis choisissez son écran. Chaque tablette retient son écran.</p>
-    <div class="row" style="margin-bottom:10px"><button class="btn b-red" data-go="commande">Caisse</button><button class="btn b-ghost" data-go="roulage">Roulage</button><button class="btn b-gold" data-go="cuisine">Cuisine</button><button class="btn b-choco" data-go="preparation">Préparation</button></div>
+    <div class="row" style="margin-bottom:10px"><button class="btn b-red" data-go="commande">Caisse</button><button class="btn b-ghost" data-go="roulage">Roulage</button><button class="btn b-gold" data-go="atelier">Cuisine + Préparation</button></div>
     <div class="srow"><span class="lab">Synchronisation<small id="infoSync"></small></span></div>
     ${CLOUD ? `<div class="srow"><span class="lab">Accès du stand<small>Protégé par mot de passe</small></span><button class="btn b-ghost" data-act="changePass" style="min-height:44px;font-size:14px">Changer le mot de passe</button><button class="btn b-ghost" data-act="logout" style="min-height:44px;font-size:14px">Se déconnecter</button></div>` : ""}
     <div class="srow"><span class="lab">Son des nouvelles commandes<small>Roulage, cuisine et préparation</small></span><button class="switch ${s.sound !== false ? "on" : ""}" data-sw="sound"></button></div>
