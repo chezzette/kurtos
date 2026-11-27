@@ -1778,7 +1778,7 @@ function applyTheme() {
 function drawTicket(o, fmt) {
   const s = S.settings, A4 = fmt === "a4";
   const W = A4 ? 1240 : fmt === "58" ? 384 : 576, pad = A4 ? 170 : 14, cw = W - pad * 2;
-  const k = A4 ? 1.9 : fmt === "58" ? .72 : 1;
+  const k = A4 ? 1.9 : fmt === "58" ? .9 : 1.25;
   const c = document.createElement("canvas"); c.width = W; c.height = A4 ? 1754 : 3000;
   const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
   const ink = "#000", acc = A4 ? getComputedStyle(document.documentElement).getPropertyValue("--bordeaux").trim() || "#6e1020" : "#000";
@@ -1786,45 +1786,49 @@ function drawTicket(o, fmt) {
   let y = A4 ? 120 : 18;
   const center = (t, sz, w, col = ink, fam) => { F(sz, w, fam); x.fillStyle = col; x.textAlign = "center"; x.fillText(t, W / 2, y + sz * k); y += sz * k * 1.32; };
   const wrap = (t, maxW) => { const words = String(t).split(/\s+/), lines = []; let cur = ""; for (const w of words) { const tt = cur ? cur + " " + w : w; if (x.measureText(tt).width > maxW && cur) { lines.push(cur); cur = w; } else cur = tt; } if (cur) lines.push(cur); return lines; };
-  const dash = () => { x.strokeStyle = ink; x.setLineDash([6 * k, 5 * k]); x.lineWidth = 2; x.beginPath(); x.moveTo(pad, y + 8 * k); x.lineTo(W - pad, y + 8 * k); x.stroke(); x.setLineDash([]); y += 20 * k; };
+  const dash = () => { x.strokeStyle = ink; x.setLineDash([8 * k, 6 * k]); x.lineWidth = 3; x.beginPath(); x.moveTo(pad, y + 8 * k); x.lineTo(W - pad, y + 8 * k); x.stroke(); x.setLineDash([]); y += 20 * k; };
   if (A4) { x.fillStyle = acc; x.fillRect(0, 0, W, 60); x.fillRect(0, 1694, W, 60); x.strokeStyle = "#c9a24a"; x.lineWidth = 4; x.strokeRect(pad - 50, 100, cw + 100, 1540); }
   if (S.logo && S._logoImg && S._logoImg.complete && S._logoImg.naturalWidth) { const L = 84 * k; x.save(); x.beginPath(); x.arc(W / 2, y + L / 2, L / 2, 0, 7); x.clip(); x.drawImage(S._logoImg, W / 2 - L / 2, y, L, L); x.restore(); y += L + 8 * k; }
   F(30, 900, "'Playfair Display', Georgia, serif"); wrap(s.standName || "Mon stand", cw).forEach(l => center(l, 30, 900, acc, "'Playfair Display', Georgia, serif"));
-  if (s.tagline) { F(17, 700); wrap(s.tagline, cw).forEach(l => center(l, 17, 700)); }
+  if (s.tagline) { F(20, 800); wrap(s.tagline, cw).forEach(l => center(l, 20, 800)); }
   dash();
-  center("COMMANDE", 20, 900);
-  center("N° " + pad3(o.num), 82, 900, acc);
+  center("COMMANDE", 24, 900);
+  center("N° " + pad3(o.num), 96, 900, acc);
   if (o.name) { F(34, 900); wrap(o.name, cw).forEach(l => center(l, 34, 900)); }
   const d = new Date(o.createdAt);
-  center(d.toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long", year: "numeric"}) + " · " + hm(o.createdAt), 17, 700);
+  center(d.toLocaleDateString("fr-FR", {day: "2-digit", month: "2-digit", year: "numeric"}) + "  ·  " + hm(o.createdAt), 22, 900);
   dash();
   x.textAlign = "left";
   for (const it of o.items) {
-    F(24, 900); x.fillStyle = ink;
+    F(26, 900); x.fillStyle = ink;
     const pr = s.ticketPrices ? eur(lineTotal(it)) : ""; const pw = pr ? x.measureText(pr).width + 12 * k : 0;
     const ls = wrap(it.qty + " × " + itemName(it), cw - pw);
-    ls.forEach((l, i) => { x.textAlign = "left"; x.fillText(l, pad, y + 24 * k); if (i === 0 && pr) { x.textAlign = "right"; x.fillText(pr, W - pad, y + 24 * k); } y += 31 * k; });
-    if (it.opts && it.opts.length) { F(18, 700); x.textAlign = "left"; wrap("+ " + it.opts.map(q => q.name).join(", "), cw - 24 * k).forEach(l => { x.fillText(l, pad + 24 * k, y + 18 * k); y += 24 * k; }); }
-    if (it.note) { F(18, 800); x.textAlign = "left"; wrap("» " + it.note, cw - 24 * k).forEach(l => { x.fillText(l, pad + 24 * k, y + 18 * k); y += 24 * k; }); }
+    ls.forEach((l, i) => { x.textAlign = "left"; x.fillText(l, pad, y + 24 * k); if (i === 0 && pr) { x.textAlign = "right"; x.fillText(pr, W - pad, y + 24 * k); } y += 34 * k; });
+    if (it.opts && it.opts.length) { F(21, 800); x.textAlign = "left"; wrap("+ " + it.opts.map(q => q.name).join(", "), cw - 24 * k).forEach(l => { x.fillText(l, pad + 24 * k, y + 21 * k); y += 27 * k; }); }
+    if (it.note) { F(21, 900); x.textAlign = "left"; wrap("» " + it.note, cw - 24 * k).forEach(l => { x.fillText(l, pad + 24 * k, y + 21 * k); y += 27 * k; }); }
     y += 4 * k;
   }
   dash();
-  F(20, 800); x.textAlign = "left"; x.fillStyle = ink; x.fillText(qtyOf(o) + " brioche" + (qtyOf(o) > 1 ? "s" : ""), pad, y + 22 * k);
+  F(22, 900); x.textAlign = "left"; x.fillStyle = ink; x.fillText(qtyOf(o) + " brioche" + (qtyOf(o) > 1 ? "s" : ""), pad, y + 22 * k); y += 32 * k;
   if (o.reward && o.reward.amount) { F(20, 900); x.textAlign = "left"; x.fillText("Brioche offerte (fidélité)", pad, y + 22 * k); if (s.ticketPrices) { x.textAlign = "right"; x.fillText("-" + eur(o.reward.amount), W - pad, y + 22 * k); } y += 30 * k; }
-  if (s.ticketPrices) { F(26, 900); x.textAlign = "right"; x.fillText(eur(o.total), W - pad, y + 24 * k); y += 34 * k; F(14, 700); x.fillText("Montant indicatif", W - pad, y + 12 * k); }
-  y += 30 * k;
+  if (s.ticketPrices) { F(32, 900); x.textAlign = "left"; x.fillText("TOTAL", pad, y + 30 * k); x.textAlign = "right"; x.fillText(eur(o.total), W - pad, y + 30 * k); y += 40 * k; }
+  y += 10 * k;
   if (o.note) { dash(); F(20, 900); x.textAlign = "left"; const ls = wrap("Remarque : " + o.note, cw - 20 * k); x.lineWidth = 3; x.strokeStyle = ink; x.strokeRect(pad, y, cw, ls.length * 28 * k + 16 * k); ls.forEach((l, i) => x.fillText(l, pad + 10 * k, y + 28 * k + i * 28 * k)); y += ls.length * 28 * k + 26 * k; }
   dash();
-  if (o.clientId) { const cst = statsOf(o.clientId); F(18, 800); center("Carte fidélité : " + (cst.available > 0 && cst.on_card === 0 ? 10 : cst.on_card) + "/10" + (o.status !== "terminee" ? " (avant cette commande)" : ""), 18, 800); }
-  if (s.ticketFooter) { F(18, 800); wrap(s.ticketFooter, cw).forEach(l => center(l, 18, 800)); }
-  center("Ticket de commande — ne vaut pas reçu de paiement", 13, 600, "#333");
+  if (o.clientId) { const cst = statsOf(o.clientId); F(21, 900); center("Carte fidélité : " + (cst.available > 0 && cst.on_card === 0 ? 10 : cst.on_card) + "/10", 21, 900); }
+  if (s.ticketFooter) { F(21, 900); wrap(s.ticketFooter, cw).forEach(l => center(l, 21, 900)); }
+  center("REÇU", 24, 900);
   y += 20 * k;
   if (A4) return c;
   const out = document.createElement("canvas"); out.width = W; out.height = Math.ceil(y);
-  out.getContext("2d").drawImage(c, 0, 0); return out;
+  const ox = out.getContext("2d"); ox.drawImage(c, 0, 0);
+  // noir et blanc pur pour l'imprimante thermique (pas de gris → texte net)
+  const im = ox.getImageData(0, 0, W, out.height), dd = im.data;
+  for (let i = 0; i < dd.length; i += 4) { const v = dd[i] * .299 + dd[i + 1] * .587 + dd[i + 2] * .114 < 170 ? 0 : 255; dd[i] = dd[i + 1] = dd[i + 2] = v; dd[i + 3] = 255; }
+  ox.putImageData(im, 0, 0); return out;
 }
 function canvasToPdf(canvas, fmt) {
-  const jpg = atob(canvas.toDataURL("image/jpeg", .92).split(",")[1]);
+  const jpg = atob(canvas.toDataURL("image/jpeg", 1).split(",")[1]);
   const mm = v => v * 72 / 25.4;
   let pw, ph;
   if (fmt === "a4") { pw = mm(210); ph = mm(297); } else { pw = mm(fmt === "58" ? 58 : 80); ph = pw * canvas.height / canvas.width; }
