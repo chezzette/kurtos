@@ -342,7 +342,7 @@ body.screen #snow{opacity:.35}
 .okqr .qrimg{background:#fff;padding:8px;border-radius:16px;border:3px solid var(--gold);max-width:80%}
 .okqr+.okbig{padding-top:6px}.okqr+.okbig .ck{display:none}.okqr+.okbig .nb{font-size:60px}
 .okbig .ck{width:84px;height:84px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;margin:0 auto 10px;font-size:48px;animation:pop .4s}
-.okbig .nb{font-size:96px;font-weight:900;color:var(--bordeaux);line-height:1;font-variant-numeric:tabular-nums;font-family:"Playfair Display",serif}
+.okbig .nb{font-weight:900;color:var(--bordeaux);line-height:1.05;overflow-wrap:anywhere;font-size:clamp(44px,9vw,84px);font-variant-numeric:tabular-nums;font-family:"Playfair Display",serif}
 .tkprev{background:#e9e1d4;border-radius:16px;padding:14px;text-align:center;max-height:55vh;overflow:auto}
 .tkprev img{max-width:100%;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.2)}
 #toasts{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
@@ -1184,6 +1184,7 @@ function pAccueil() {
         <div class="card list">${last.length ? last.map(li).join("") : `<div class="empty">${kurtosSVG("sucre", "e")}Les commandes du jour apparaîtront ici.</div>`}</div></div>
     </div>`;
 }
+function cleanLbl(t) { return String(t || "").replace(/^Commande n°\d+ du [\d/]+( — )?/, "").trim(); }
 function nextNum() { return orders().reduce((m, o) => Math.max(m, o.num || 0), 0) + 1; }
 
 // ---------- page : prise de commande ----------
@@ -1279,13 +1280,13 @@ function validateOrder() {
     clientId: cli ? cli.id : null, reward: rw && cli ? {amount: rw} : null};
   write("orders/" + id, order);
   if (cli) rpcQueue("loyalty_award_order", {p_order_id: id}, "award");
-  if (rw && cli) rpcQueue("loyalty_use_reward", {p_client: cli.id, p_order_ref: id, p_label: "Commande n°" + pad3(num) + " du " + day.split("-").reverse().join("/")}, "reward");
+  if (rw && cli) rpcQueue("loyalty_use_reward", {p_client: cli.id, p_order_ref: id, p_label: "Brioche offerte"}, "reward");
   S.cart = {lines: [], note: ""}; saveCart();
   $("#cart")?.classList.remove("open");
   renderProducts(); renderCart();
   const o = {...order, id};
   const newCard = cli && cli.isNew ? getClient(cli.id) : null;
-  openModal(`${newCard ? `<div class="okqr"><div style="font-weight:900;font-size:20px;color:var(--bordeaux)">⭐ Nouvelle carte fidélité de ${esc(newCard.prenom)}</div><div class="muted" style="font-weight:800">Le client scanne ce QR code ou le prend en photo</div><div class="qrimg" id="okqr" style="width:260px">Chargement…</div></div>` : ""}<div class="okbig"><div class="ck">✓</div><div class="muted" style="font-weight:900;font-size:18px">Commande enregistrée</div><div class="nb">n°${pad3(num)}</div>${name ? `<div style="font-size:30px;font-weight:900;margin-top:6px">${esc(name)}</div>` : ""}
+  openModal(`${newCard ? `<div class="okqr"><div style="font-weight:900;font-size:20px;color:var(--bordeaux)">⭐ Nouvelle carte fidélité de ${esc(newCard.prenom)}</div><div class="muted" style="font-weight:800">Le client scanne ce QR code ou le prend en photo</div><div class="qrimg" id="okqr" style="width:260px">Chargement…</div></div>` : ""}<div class="okbig"><div class="ck">✓</div><div class="muted" style="font-weight:900;font-size:18px">Commande enregistrée</div><div class="nb">${esc(name)}</div>
     <div style="font-weight:800;margin-top:8px">${qtyOf(o)} brioche${qtyOf(o) > 1 ? "s" : ""} · ${eur(o.total)} <span class="muted">(indicatif)</span></div></div>
     <div class="mf"><button class="btn b-ghost" data-ticket="${id}">${ICON.print} Ticket</button><button class="btn b-red" data-act="closeModal">${ICON.plus} Commande suivante</button></div>`);
   clearTimeout(S.okT);
@@ -1308,11 +1309,11 @@ function orderCard(o, hit) {
       <button class="ib" data-ticket="${o.id}" title="Ticket">${ICON.print}</button>${o.status !== "terminee" && o.status !== "annulee" ? `<button class="ib" data-cancel="${o.id}" title="Annuler la commande" style="color:var(--alert)">✕</button>` : ""}</div></div>`;
 }
 function pCommandes() {
-  const os = orders(), raw = S.search.trim(), q = /^\d+$/.test(raw) ? raw : "";
-  const nq = raw && !q ? raw.toLowerCase() : "";
-  const hit = q ? os.find(o => o.num === +q) : nq ? os.find(o => (o.name || "").toLowerCase().includes(nq)) : null;
+  const os = orders(), raw = S.search.trim();
+  const nq = raw ? raw.toLowerCase() : "";
+  const hit = nq ? os.find(o => (o.name || "").toLowerCase().includes(nq)) : null;
   if (hit && S.boardTab !== hit.status) S.boardTab = hit.status;
-  return `<div class="toolbar"><div class="search">${ICON.search}<input class="inp" id="search" placeholder="Rechercher un n° ou un prénom" value="${esc(S.search)}"></div>
+  return `<div class="toolbar"><div class="search">${ICON.search}<input class="inp" id="search" placeholder="Rechercher un prénom" value="${esc(S.search)}"></div>
     ${raw ? `<span class="pill">${hit ? "Commande de " + esc(hit.name || hm(hit.createdAt)) + " : " + STATUS[hit.status].label : "Aucune commande trouvée"}</span>` : ""}
     <span style="flex:1"></span><span class="pill">${os.length} commande${os.length > 1 ? "s" : ""} aujourd'hui</span></div>
   <div class="tabsm">${ORDER_FLOW.map(s => `<button class="${S.boardTab === s ? "on" : ""}" data-tab="${s}">${STATUS[s].label} (${os.filter(o => o.status === s).length})</button>`).join("")}</div>
@@ -1541,7 +1542,7 @@ function openClient(id, keep) {
     <div class="row" style="margin:6px 0 10px"><button class="btn b-ghost" data-correct="${id}">± Corriger les tampons</button><button class="btn b-ghost" data-rename="${id}">✏️ Renommer</button></div>
     <div id="qrbox"></div>
     <h3 style="margin:14px 0 6px;color:var(--bordeaux)">Historique</h3>
-    <div class="hist">${evs.length ? evs.slice(0, 40).map(e => `<div class="hrow"><span class="hd">${new Date(e.created_at).toLocaleDateString("fr-FR", {day: "2-digit", month: "2-digit"})}</span><span class="hk">${lab[e.kind] || e.kind}${e.order_label ? `<small>${esc(e.order_label)}</small>` : ""}${e.reason ? `<small>Raison : ${esc(e.reason)}</small>` : ""}</span><b class="${e.delta < 0 ? "neg" : ""}">${e.kind === "cadeau" ? "🎁" : (e.delta > 0 ? "+" : "") + e.delta}</b></div>`).join("") : `<div class="muted" style="font-weight:700">Aucun mouvement pour l'instant.</div>`}</div>
+    <div class="hist">${evs.length ? evs.slice(0, 40).map(e => `<div class="hrow"><span class="hd">${new Date(e.created_at).toLocaleDateString("fr-FR", {day: "2-digit", month: "2-digit"})}</span><span class="hk">${lab[e.kind] || e.kind}${cleanLbl(e.order_label) ? `<small>${esc(cleanLbl(e.order_label))}</small>` : ""}${e.reason ? `<small>Raison : ${esc(e.reason)}</small>` : ""}</span><b class="${e.delta < 0 ? "neg" : ""}">${e.kind === "cadeau" ? "🎁" : (e.delta > 0 ? "+" : "") + e.delta}</b></div>`).join("") : `<div class="muted" style="font-weight:700">Aucun mouvement pour l'instant.</div>`}</div>
     <p class="muted" style="font-size:12.5px;font-weight:700">Les tampons sont ajoutés automatiquement dès que la commande du client est validée. Si la commande est annulée, ils sont retirés.</p>
   </div>`, true);
 }
@@ -1728,7 +1729,7 @@ function pParametres() {
     <p class="muted" style="font-weight:700;margin:0 0 10px;font-size:14px">Chaque jour à l'heure choisie, toutes les commandes, tickets, statistiques et compteurs du jour sont effacés. Le catalogue, les photos, les prix, le logo et les paramètres sont toujours conservés. Si les tablettes sont éteintes à cette heure, le nettoyage se fait automatiquement à leur prochain allumage.</p>
     <div class="srow"><span class="lab">Alerte d'attente<small>Commande signalée après ce délai (minutes)</small></span><input class="inp" type="number" min="1" max="120" id="sAlert" value="${s.alertMin}" style="max-width:100px"></div>
     <div class="srow"><span class="lab">Journée en cours<small id="infoDay"></small></span></div>
-    <div class="srow"><span class="lab">Dernier nettoyage<small id="infoClean"></small></span></div>
+    
     <button class="btn b-danger" data-act="askReset" style="width:100%;margin-top:8px">${ICON.trash} Réinitialiser les commandes</button>
    </div>
    <div class="card setcard"><h3>🖨️ Impression des tickets</h3>
@@ -1757,7 +1758,7 @@ function refreshSettingsInfo() {
   const os = orders();
   d.textContent = `${dayKey().split("-").reverse().join("/")} · ${os.length} commande(s)`;
   const lc = LS.get("kk_lastClean", null);
-  $("#infoClean").textContent = lc ? `${new Date(lc.at).toLocaleString("fr-FR", {dateStyle: "short", timeStyle: "short"})}${lc.count >= 0 ? " · " + lc.count + " commande(s) effacée(s)" : " · réinitialisation manuelle"}` : "Aucun pour l'instant";
+  if ($("#infoClean")) $("#infoClean").textContent = lc ? `${new Date(lc.at).toLocaleString("fr-FR", {dateStyle: "short", timeStyle: "short"})}${lc.count >= 0 ? " · " + lc.count + " commande(s) effacée(s)" : " · réinitialisation manuelle"}` : "Aucun pour l'instant";
   $("#infoSync").textContent = CLOUD ? (S.db ? (S.online ? "Base Supabase : toutes les tablettes partagent les commandes en direct" : "Réseau indisponible : les commandes sont gardées sur la tablette et envoyées dès le retour du réseau") : "Non connecté à Supabase") : S.db ? (S.online ? "Toutes les tablettes partagent les commandes en direct" : "Réseau indisponible : les commandes sont gardées sur la tablette et envoyées dès le retour du réseau") : "Mode autonome : les données restent sur cet appareil";
 }
 function saveSettings() {
@@ -1977,7 +1978,7 @@ document.addEventListener("click", e => {
   if (d.back) { const o = orders().find(x => x.id === d.back); if (o) setStatus(o.id, prevStatus(o.status)); return; }
   if (d.ticket) { if (S.settings.printMode === "rawbt") { const o = orders().find(x => x.id === d.ticket); return o ? printDirect(o) : toast("Commande introuvable", "err"); } return openTicket(d.ticket); }
   if (d.tfmt) { S.ticketFmt = d.tfmt; const o = curTicket && curTicket.o; if (o) openTicket(o.id, o.demo ? o : null); return; }
-  if (d.open) { const o = orders().find(x => x.id === d.open); if (!o) return; S.search = String(o.num); S.boardTab = o.status; return go("commandes"); }
+  if (d.open) { const o = orders().find(x => x.id === d.open); if (!o) return; S.search = o.name || ""; S.boardTab = o.status; return go("commandes"); }
   if (d.tab) { S.boardTab = d.tab; return render(); }
   if (d.edit) return editProduct(d.edit);
   if (d.avail) { const p = getProduct(d.avail); if (p) { const n = {...p, avail: p.avail === false}; delete n.id; write("products/" + p.id, n); render(); } return; }

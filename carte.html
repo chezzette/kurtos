@@ -65,6 +65,8 @@ body{font-family:Nunito,system-ui,sans-serif;color:var(--choco);background:linea
   <div id="app"><div class="state">Chargement de votre carte…</div></div>
 </div>
 <script>
+const cl = t => String(t || "").replace(/^Commande n°\d+ du [\d/]+( — )?/, "").trim();
+
 "use strict";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -122,7 +124,7 @@ function render(c, stale) {
     <div class="qr" id="qr">…</div>
     <div class="btns"><button class="btn" data-a="copy">Copier mon lien</button><button class="btn red" data-a="reload">Actualiser</button></div>
     <p class="muted" style="margin:10px 0 0;font-size:12.5px">Astuce : ajoutez cette page à l'écran d'accueil de votre téléphone (menu Partager → « Sur l'écran d'accueil »).</p></div>
-  <div class="box"><h2>Mon historique</h2>${(c.events || []).length ? c.events.map(e => `<div class="ev"><span class="d">${new Date(e.at).toLocaleDateString("fr-FR", {day: "2-digit", month: "2-digit"})}</span><span class="t">${lab[e.kind] || e.kind}${e.label ? `<small>${esc(e.label)}</small>` : ""}</span><b class="${e.delta < 0 ? "neg" : ""}">${e.kind === "cadeau" ? "" : (e.delta > 0 ? "+" : "") + e.delta}</b></div>`).join("") : `<div class="muted">Vos achats apparaîtront ici.</div>`}</div>
+  <div class="box"><h2>Mon historique</h2>${(c.events || []).length ? c.events.map(e => `<div class="ev"><span class="d">${new Date(e.at).toLocaleDateString("fr-FR", {day: "2-digit", month: "2-digit"})}</span><span class="t">${lab[e.kind] || e.kind}${cl(e.label) ? `<small>${esc(cl(e.label))}</small>` : ""}</span><b class="${e.delta < 0 ? "neg" : ""}">${e.kind === "cadeau" ? "" : (e.delta > 0 ? "+" : "") + e.delta}</b></div>`).join("") : `<div class="muted">Vos achats apparaîtront ici.</div>`}</div>
   <p class="note">Carte anonyme : seul votre prénom est enregistré. Personne d'autre ne peut voir ou modifier votre carte.</p>`;
   if (lastQR) $("#qr").innerHTML = lastQR;
   qrSVG(myUrl()).then(svg => { lastQR = svg; const q = $("#qr"); if (q) q.innerHTML = svg; }).catch(() => { const q = $("#qr"); if (q) q.textContent = "QR indisponible hors connexion"; });
