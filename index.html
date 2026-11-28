@@ -1010,8 +1010,7 @@ function runCleanup(manual = false) {
   }
 }
 function showCleanDone(n) {
-  toast(`🌙 Nettoyage quotidien effectué${n ? " · " + n + " commande" + (n > 1 ? "s" : "") + " effacée" + (n > 1 ? "s" : "") : ""} · compteur remis à 001`, "ok big", 7000);
-  S.cleanBanner = true; render();
+  render();   // (aucun message affiché : la remise à zéro se fait en silence)
 }
 function manualReset() {
   const today = dayKey(), at = Date.now();
@@ -1021,7 +1020,7 @@ function manualReset() {
   merged("orders").filter(o => !isToday(o)).forEach(o => remove("orders/" + o.id));
   S.cart = {lines: [], note: ""}; LS.set("kk_cart", S.cart);
   LS.set("kk_lastClean", {at, count: -1, day: today});
-  toast("Toutes les commandes ont été supprimées · compteur remis à 001", "ok big", 6000);
+  toast("Toutes les commandes ont été supprimées", "ok big", 6000);
   render();
 }
 
