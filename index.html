@@ -1290,7 +1290,7 @@ function validateOrder() {
     <div class="mf"><button class="btn b-ghost" data-ticket="${id}">${ICON.print} Ticket</button><button class="btn b-red" data-act="closeModal">${ICON.plus} Commande suivante</button></div>`);
   clearTimeout(S.okT);
   if (newCard) { qrSVG(cardUrl(newCard.token)).then(svg => { const q = $("#okqr"); if (q) q.innerHTML = svg; }).catch(() => { const q = $("#okqr"); if (q) q.textContent = "QR indisponible hors connexion : montrez-le plus tard depuis la page Fidélité."; }); return; }
-  if (S.settings.autoTicket) setTimeout(() => S.settings.printMode === "rawbt" ? printDirect(o) : openTicket(id), 350);
+  if (S.settings.autoTicket) setTimeout(() => pmode() === "rawbt" ? printDirect(o) : openTicket(id), 350);
   else S.okT = setTimeout(() => { if ($("#modal .okbig")) closeModal(); }, 3500);
 }
 
@@ -1732,8 +1732,8 @@ function pParametres() {
     <button class="btn b-danger" data-act="askReset" style="width:100%;margin-top:8px">${ICON.trash} Réinitialiser les commandes</button>
    </div>
    <div class="card setcard"><h3>🖨️ Impression des tickets</h3>
-    <div class="field"><label>Imprimante</label><div class="seg">${[["", "Classique (fenêtre d'impression)"], ["rawbt", "Ticket Bluetooth direct (RawBT)"]].map(([k, v]) => `<button data-pmode="${k}" class="${(s.printMode || "") === k ? "on" : ""}">${v}</button>`).join("")}</div>
-      <p class="muted" style="font-weight:700;font-size:13px;margin:6px 0 0">Ticket direct : tablette Android + application RawBT reliée à l'imprimante. Le bouton « Ticket » imprime alors immédiatement.</p></div>
+    <div class="field"><label>Imprimante</label><div class="seg">${[["", "Classique (fenêtre d'impression)"], ["rawbt", "Ticket Bluetooth direct (RawBT)"]].map(([k, v]) => `<button data-pmode="${k}" class="${pmode() === k ? "on" : ""}">${v}</button>`).join("")}</div>
+      <p class="muted" style="font-weight:700;font-size:13px;margin:6px 0 0">Ticket direct : tablette Android + application RawBT reliée à l'imprimante. Le bouton « Ticket » imprime alors immédiatement. Ce choix est propre à cet appareil et enregistré tout de suite.</p></div>
     <div class="field"><label>Format</label><div class="seg" id="sFmt">${[["58", "Ticket 58 mm"], ["80", "Ticket 80 mm"], ["a4", "A4 classique"]].map(([k, v]) => `<button data-fmt="${k}" class="${s.printFormat === k ? "on" : ""}">${v}</button>`).join("")}</div></div>
     <div class="srow"><span class="lab">Afficher les prix sur le ticket<small>À titre informatif</small></span><button class="switch ${s.ticketPrices ? "on" : ""}" data-sw="ticketPrices"></button></div>
     <div class="srow"><span class="lab">Ouvrir le ticket après chaque validation</span><button class="switch ${s.autoTicket ? "on" : ""}" data-sw="autoTicket"></button></div>
@@ -1874,6 +1874,8 @@ function canvasToEscPos(cv) {
   out.push(0x1b, 0x64, 0x04, 0x1d, 0x56, 0x42, 0x00);   // avance + coupe
   return new Uint8Array(out);
 }
+// réglage propre à CHAQUE appareil (pas partagé entre tablettes ni avec le téléphone)
+function pmode() { const v = LS.get("kk_printMode", null); return v === "rawbt" ? "rawbt" : ""; }
 function printDirect(o) {
   const fmt = S.settings.printFormat === "80" ? "80" : "58";
   const bytes = canvasToEscPos(drawTicket(o, fmt));
@@ -1890,7 +1892,7 @@ function openTicket(id, demo) {
   openModal(`<div class="mh"><h2>Ticket · ${esc(o.name || "commande")}</h2><button class="x-btn" data-act="closeModal">×</button></div>
   <div class="mb"><div class="seg" style="margin-bottom:12px">${[["58", "58 mm"], ["80", "80 mm"], ["a4", "A4"]].map(([k, v]) => `<button data-tfmt="${k}" class="${fmt === k ? "on" : ""}">${v}</button>`).join("")}</div>
   <div class="tkprev"><img src="${cv.toDataURL("image/png")}" style="width:${fmt === "a4" ? "100%" : fmt === "58" ? "62%" : "80%"}"></div></div>
-  <div class="mf">${S.settings.printMode === "rawbt" && o.id && o.id !== "demo" ? `<button class="btn b-gold" data-ticketdirect="${o.id}">🖨️ Ticket direct</button>` : ""}<button class="btn b-ghost" data-act="printNow">${ICON.print} Imprimer</button><button class="btn b-red" data-act="pdfTicket">${ICON.pdf} Ticket PDF</button></div>
+  <div class="mf">${pmode() === "rawbt" && o.id && o.id !== "demo" ? `<button class="btn b-gold" data-ticketdirect="${o.id}">🖨️ Ticket direct</button>` : ""}<button class="btn b-ghost" data-act="printNow">${ICON.print} Imprimer</button><button class="btn b-red" data-act="pdfTicket">${ICON.pdf} Ticket PDF</button></div>
   <p class="muted" style="margin:-8px 22px 18px;font-size:12.5px;font-weight:700">Si « Imprimer » ne réagit pas sur cette tablette, utilisez « Ticket PDF » puis imprimez le fichier.</p>`, true);
 }
 function printNow() {
@@ -1975,7 +1977,7 @@ document.addEventListener("click", e => {
   if (d.defsize) { document.querySelectorAll("[data-defsize]").forEach(b => b.classList.toggle("on", b === el)); return; }
   if (d.st) { const [id, st] = d.st.split("|"); return setStatus(id, st); }
   if (d.back) { const o = orders().find(x => x.id === d.back); if (o) setStatus(o.id, prevStatus(o.status)); return; }
-  if (d.ticket) { if (S.settings.printMode === "rawbt") { const o = orders().find(x => x.id === d.ticket); return o ? printDirect(o) : toast("Commande introuvable", "err"); } return openTicket(d.ticket); }
+  if (d.ticket) { if (pmode() === "rawbt") { const o = orders().find(x => x.id === d.ticket); return o ? printDirect(o) : toast("Commande introuvable", "err"); } return openTicket(d.ticket); }
   if (d.tfmt) { S.ticketFmt = d.tfmt; const o = curTicket && curTicket.o; if (o) openTicket(o.id, o.demo ? o : null); return; }
   if (d.open) { const o = orders().find(x => x.id === d.open); if (!o) return; S.search = o.name || ""; S.boardTab = o.status; return go("commandes"); }
   if (d.tab) { S.boardTab = d.tab; return render(); }
@@ -1986,7 +1988,7 @@ document.addEventListener("click", e => {
   if (d.delopt) { el.closest(".optrow").remove(); return; }
   if (d.theme) { S.settings.theme = d.theme; S.settings.primary = ""; applyTheme(); document.querySelectorAll(".theme").forEach(b => b.classList.toggle("on", b.dataset.theme === d.theme)); $("#sPrimary").value = THEMES[d.theme].red; return; }
   if (d.ticketdirect) { const o = orders().find(x => x.id === d.ticketdirect); if (o) printDirect(o); return; }
-  if (d.pmode != null) { S.settings.printMode = d.pmode; document.querySelectorAll("[data-pmode]").forEach(b => b.classList.toggle("on", b.dataset.pmode === d.pmode)); return; }
+  if (d.pmode != null) { LS.set("kk_printMode", d.pmode); toast(d.pmode === "rawbt" ? "🖨️ Cette tablette imprime maintenant directement (RawBT)" : "Cette tablette utilise la fenêtre d'impression", "ok", 3500); document.querySelectorAll("[data-pmode]").forEach(b => b.classList.toggle("on", b.dataset.pmode === d.pmode)); return; }
   if (d.fmt) { S.settings.printFormat = d.fmt; document.querySelectorAll("[data-fmt]").forEach(b => b.classList.toggle("on", b.dataset.fmt === d.fmt)); return; }
   if (d.sw) { S.settings[d.sw] = !(S.settings[d.sw] !== false && S.settings[d.sw]); el.classList.toggle("on", !!S.settings[d.sw]); return; }
   if (el.id === "pAvail" || el.id === "pOpts" || el.id === "pSizes" || el.id === "pLoyal") { el.classList.toggle("on"); return; }
@@ -2035,7 +2037,7 @@ document.addEventListener("click", e => {
     resetColor: () => { S.settings.primary = ""; applyTheme(); $("#sPrimary").value = (THEMES[S.settings.theme] || THEMES.bordeaux).red; },
     rmLogo: () => { S.logo = ""; write("config/branding", {logo: ""}); render(); },
     askReset: () => confirmBox("Réinitialiser les commandes ?", "Toutes les commandes du jour seront définitivement supprimées sur toutes les tablettes et le compteur repartira à 001.<br><br>Le catalogue, les photos, les prix et les paramètres sont conservés.", "Oui, tout effacer", manualReset),
-    testTicket: () => { saveSettingsSilently(); if (S.settings.printMode === "rawbt") return printDirect({num: 1, createdAt: Date.now(), name: "Essai", items: [{name: "Cannelle", price: 6.5, qty: 1, opts: []}], note: "Ticket d'essai", total: 6.5}); openTicket(null, {id: "demo", demo: true, num: 1, createdAt: Date.now(), items: [{name: products()[0]?.name || "Tradition au sucre", price: products()[0]?.price || 6, size: defSize(), qty: 2, opts: [{name: "Chantilly", price: 1}]}, {name: "Cannelle", price: 6.5, qty: 1, opts: []}], name: "Camille", note: "Bien chaude", total: 20.5}); },
+    testTicket: () => { saveSettingsSilently(); if (pmode() === "rawbt") return printDirect({num: 1, createdAt: Date.now(), name: "Essai", items: [{name: "Cannelle", price: 6.5, qty: 1, opts: []}], note: "Ticket d'essai", total: 6.5}); openTicket(null, {id: "demo", demo: true, num: 1, createdAt: Date.now(), items: [{name: products()[0]?.name || "Tradition au sucre", price: products()[0]?.price || 6, size: defSize(), qty: 2, opts: [{name: "Chantilly", price: 1}]}, {name: "Cannelle", price: 6.5, qty: 1, opts: []}], name: "Camille", note: "Bien chaude", total: 20.5}); },
     printNow, pdfTicket,
     hideBanner: () => { S.cleanBanner = false; render(); },
     pushCatalog: () => { products().forEach(p => { const n = {...p}; delete n.id; write("products/" + p.id, n); }); write("config/settings", S.settings); if (S.logo) write("config/branding", {logo: S.logo}); S.catalogEmpty = false; toast("Catalogue envoyé à toutes les tablettes", "ok"); render(); },
