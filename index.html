@@ -1679,7 +1679,7 @@ function editProduct(id) {
     <div class="srow"><span class="lab">Suppléments autorisés</span><button class="switch ${p.allowOptions !== false ? "on" : ""}" id="pOpts"></button></div>
     <div class="srow"><span class="lab">Compte pour la fidélité<small>1 brioche achetée = 1 tampon</small></span><button class="switch ${p.loyalty !== false ? "on" : ""}" id="pLoyal"></button></div>
   </div>
-  <div class="mf">${id ? `<button class="btn b-danger" data-delprod="${id}">${ICON.trash} Supprimer</button>` : ""}<button class="btn b-green" data-saveprod="${id}">${ICON.check} Enregistrer</button></div>`);
+  <div class="mf">${id ? `<button class="btn b-danger" data-delprod="${id}">${ICON.trash} Supprimer</button>` : ""}<button class="btn b-green" data-saveprod="${id || ""}">${ICON.check} Enregistrer</button></div>`);
 }
 function saveProduct(id) {
   const name = $("#pName").value.trim(); const price = parseFloat(String($("#pPrice").value).replace(",", "."));
