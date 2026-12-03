@@ -163,6 +163,7 @@ textarea.inp{min-height:76px;resize:vertical}
 .chip{padding:8px 11px;border-radius:99px;border:2px solid var(--beige);background:#fff;font-weight:800;font-size:14px;color:var(--choco)}
 .chip.on{background:var(--gold);border-color:var(--gold);color:var(--choco)}
 .optl{font-size:13px;color:var(--noisette);font-weight:800;margin-top:3px}
+.cart-info{padding:10px 0 4px;margin-top:6px;border-top:2px dashed var(--beige);display:flex;flex-direction:column;gap:8px}.cart-info .notes{margin:0}
 .cart-f{padding:8px 14px 12px;border-top:2px dashed var(--beige);background:linear-gradient(180deg,#fffaf2,#f8efdf)}
 .tot{display:flex;align-items:baseline;justify-content:space-between;margin:2px 0 4px}
 .tot .c{font-weight:800;color:var(--muted)}
@@ -1246,13 +1247,14 @@ function renderCart(soft) {
       ${l.showNote || l.note ? `<input class="inp lnin" data-lnote="${i}" placeholder="Remarque pour cette brioche (plus de…, moins de…)" maxlength="120" value="${esc(l.note || "")}">` : ""}
       ${showOpt ? `<div class="opts">${opts.map(o => `<button class="chip ${(l.opts || []).some(x => x.id === o.id) ? "on" : ""}" data-opt="${i}|${o.id}">${esc(o.name)} +${eur(o.price)}</button>`).join("")}</div>` : ""}</div>`;
     }).join("") : `<div class="empty" style="padding:30px 10px">${kurtosSVG("noix", "cart")}Touchez une brioche pour l'ajouter.</div>`}
+  <div class="cart-info">
+    <input class="inp cname" id="cname" placeholder="Prénom du client (obligatoire)" maxlength="30" autocomplete="off" autocapitalize="words" value="${esc(S.cart.name || "")}">
+    <div class="notes">${(S.settings.quickNotes || []).map(n => `<button class="chip ${S.cart.note.includes(n) ? "on" : ""}" data-qn="${esc(n)}">${esc(n)}</button>`).join("")}</div>
+    <input class="inp" id="cnote" placeholder="Remarque (facultatif)…" style="min-height:46px;font-size:15px;padding:8px 14px" value="${esc(S.cart.note)}"></div>
   </div>
   <div class="cart-f">
     ${S.cart.client ? (() => { const st = statsOf(S.cart.client.id); return `<div class="cartcli">⭐ ${esc(S.cart.client.prenom)} · ${st.available > 0 && st.on_card === 0 ? 10 : st.on_card}/10<button class="x" data-act="detachClient" aria-label="Retirer la carte">×</button></div>
       ${st.available > 0 ? `<div class="rwd">🎁 Brioche offerte disponible${S.cart.useReward ? " · utilisée sur cette commande" : ""}<button data-act="toggleReward">${S.cart.useReward ? "Annuler" : "L'utiliser"}</button></div>` : ""}`; })() : ""}
-    <input class="inp cname" id="cname" placeholder="Prénom du client (obligatoire)" maxlength="30" autocomplete="off" autocapitalize="words" value="${esc(S.cart.name || "")}">
-    <div class="notes">${(S.settings.quickNotes || []).map(n => `<button class="chip ${S.cart.note.includes(n) ? "on" : ""}" data-qn="${esc(n)}">${esc(n)}</button>`).join("")}</div>
-    <input class="inp" id="cnote" placeholder="Remarque (facultatif)…" style="min-height:46px;font-size:15px;padding:8px 14px" value="${esc(S.cart.note)}">
     <div id="cfoot"></div>
   </div>`;
   if (open) c.classList.add("open");
