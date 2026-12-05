@@ -225,6 +225,7 @@ body.screen #snow{opacity:.35}
 .fillopts{gap:8px!important}.chip.big{min-height:54px;font-size:18px;font-weight:900;padding:0 18px;border-width:2px}.chip.big.fill{flex:1;min-width:120px}
 .szb.fil{font-size:15px;padding:3px 10px}
 .cart .line .n{font-size:20px}.cart .qb{width:54px;height:54px;font-size:26px}.cart .qv{font-size:24px;min-width:34px}
+.onum{display:block;font-size:17px;font-weight:900;opacity:.75;letter-spacing:1px;margin-bottom:-2px}
 .ov{display:inline-block;margin-left:6px;font-size:14px;font-weight:900;padding:2px 9px;border-radius:99px;background:var(--beige);color:var(--choco)}.ov.on{background:#ffe2c7;color:#9a3d0b}
 .kc-h .pos{font-size:44px;font-weight:900;line-height:1;color:var(--choco);background:var(--gold2);border-radius:16px;padding:6px 12px;margin-right:4px}.kc-h .pos small{font-size:18px}
 .kc.rq.first{outline:5px solid var(--gold2);outline-offset:-2px}
@@ -1177,7 +1178,7 @@ function pAccueil() {
   const prio = os.filter(o => o.status !== "terminee" && o.status !== "prete").sort((a, b) => a.createdAt - b.createdAt).slice(0, 5);
   const last = [...os].reverse().slice(0, 6);
   const stat = (v, l, c, go) => `<button class="stat" style="--c:${c}" ${go ? `data-go="${go}"` : ""}><div class="v">${v}</div><div class="l">${l}</div></button>`;
-  const li = o => `<div class="li" data-open="${o.id}"><span class="who">${esc(o.name || hm(o.createdAt))}</span><span class="what">${esc(itemsTxt(o))}</span><span class="wait ${waitCls(o)}">${o.status === "terminee" ? hm(o.createdAt) : waitMin(o) + " min"}</span><span class="st st-${o.status}">${STATUS[o.status].label}</span></div>`;
+  const li = o => `<div class="li" data-open="${o.id}"><span class="num">n°${pad3(o.num)}</span><span class="who">${esc(o.name || hm(o.createdAt))}</span><span class="what">${esc(itemsTxt(o))}</span><span class="wait ${waitCls(o)}">${o.status === "terminee" ? hm(o.createdAt) : waitMin(o) + " min"}</span><span class="st st-${o.status}">${STATUS[o.status].label}</span></div>`;
   return `<div class="hero">
     <button class="bigbtn" data-go="commande"><div class="plus">+</div><div class="t">NOUVELLE<br>COMMANDE</div><div class="s">Touchez pour commencer · ${os.length ? os.length + " commande" + (os.length > 1 ? "s" : "") + " aujourd'hui" : "première commande du jour"}</div><div class="art">${kurtosSVG("cannelle", "hero")}</div></button>
     <div class="stats">
@@ -1311,7 +1312,7 @@ function validateOrder() {
 function orderCard(o, hit) {
   const st = STATUS[o.status];
   return `<div class="oc ${waitCls(o)} ${hit ? "hit" : ""}" id="oc-${o.id}">
-    <div class="oc-h"><span class="who">${o.clientId ? "⭐ " : ""}${esc(o.name || hm(o.createdAt))}</span><span class="wait ${waitCls(o)}">${o.status === "terminee" ? "✓" : waitMin(o) + " min"}</span><span class="tm">${hm(o.createdAt)}</span></div>
+    <div class="oc-h"><span class="num">n°${pad3(o.num)}</span><span class="who">${o.clientId ? "⭐ " : ""}${esc(o.name || hm(o.createdAt))}</span><span class="wait ${waitCls(o)}">${o.status === "terminee" ? "✓" : waitMin(o) + " min"}</span><span class="tm">${hm(o.createdAt)}</span></div>
     <ul>${o.items.map(i => `<li><span class="x">${i.qty}×</span>${itemHtml(i)}</li>`).join("")}</ul>
     ${o.note ? `<div class="note">📝 ${esc(o.note)}</div>` : ""}
     ${o.status === "nouvelle" && rolledOf(o) ? `<div class="prog" style="margin:0 0 6px">${rolledOf(o)}/${qtyOf(o)} roulées</div>` : ""}
@@ -1323,9 +1324,9 @@ function orderCard(o, hit) {
 function pCommandes() {
   const os = orders(), raw = S.search.trim();
   const nq = raw ? raw.toLowerCase() : "";
-  const hit = nq ? os.find(o => (o.name || "").toLowerCase().includes(nq)) : null;
+  const hit = /^\d+$/.test(raw) ? os.find(o => o.num === +raw) : nq ? os.find(o => (o.name || "").toLowerCase().includes(nq)) : null;
   if (hit && S.boardTab !== hit.status) S.boardTab = hit.status;
-  return `<div class="toolbar"><div class="search">${ICON.search}<input class="inp" id="search" placeholder="Rechercher un prénom" value="${esc(S.search)}"></div>
+  return `<div class="toolbar"><div class="search">${ICON.search}<input class="inp" id="search" placeholder="Rechercher un prénom ou un n°" value="${esc(S.search)}"></div>
     ${raw ? `<span class="pill">${hit ? "Commande de " + esc(hit.name || hm(hit.createdAt)) + " : " + STATUS[hit.status].label : "Aucune commande trouvée"}</span>` : ""}
     <span style="flex:1"></span><span class="pill">${os.length} commande${os.length > 1 ? "s" : ""} aujourd'hui</span></div>
   <div class="tabsm">${ORDER_FLOW.map(s => `<button class="${S.boardTab === s ? "on" : ""}" data-tab="${s}">${STATUS[s].label} (${os.filter(o => o.status === s).length})</button>`).join("")}</div>
@@ -1348,7 +1349,7 @@ function pRoulage() {
       return `<button class="unit ${sh === "Cône" ? "cone" : ""} ${done ? "done" : ""}" data-roll="${o.id}|${idx}|${done ? -1 : 1}"><b>${sh}</b></button>`;
     }).join("")).join("");
   const card = (o, pos) => `<div class="kc rq ${pos === 1 ? "first" : ""} ${waitCls(o)}">
-      <div class="kc-h"><div class="pos">${pos}<small>${pos === 1 ? "er" : "e"}</small></div><div class="bn nm">${esc(o.name || hm(o.createdAt))}</div><div class="meta"><span class="st st-nouvelle" style="font-size:15px">${rolledOf(o)} / ${qtyOf(o)} roulées</span><br>arrivée ${hm(o.createdAt)} · <span class="wait" style="color:inherit;background:rgba(255,255,255,.15)">${waitMin(o)} min</span></div></div>
+      <div class="kc-h"><div class="pos">${pos}<small>${pos === 1 ? "er" : "e"}</small></div><div class="bn nm"><small class="onum">n°${pad3(o.num)}</small>${esc(o.name || hm(o.createdAt))}</div><div class="meta"><span class="st st-nouvelle" style="font-size:15px">${rolledOf(o)} / ${qtyOf(o)} roulées</span><br>arrivée ${hm(o.createdAt)} · <span class="wait" style="color:inherit;background:rgba(255,255,255,.15)">${waitMin(o)} min</span></div></div>
       <div class="units">${units(o)}</div>
       ${o.note ? `<div class="note">📝 ${esc(o.note)}</div>` : ""}
       <div class="kc-f"><button class="btn b-green" data-st="${o.id}|cuisson">${ICON.check} Tout est roulé</button></div></div>`;
@@ -1378,7 +1379,7 @@ function pScreen(kind) {
     <button class="btn b-ghost" data-act="sound" style="min-height:46px">${ICON.bell} Son ${S.settings.sound !== false ? "activé" : "coupé"}</button></div>
   ${Object.keys(agg).length ? `<div class="sumbar">${Object.entries(agg).map(([n, q]) => `<div class="s"><b>${q}</b>${esc(n)}</div>`).join("")}</div>` : ""}
   ${list.length ? `<div class="kgrid">${list.map(o => `<div class="kc ${waitCls(o)} ${(kind === "preparation" && o.status === "cuisson") || (kind === "cuisine" && o.status === "nouvelle") ? "dim" : ""}">
-      <div class="kc-h"><div class="bn nm">${esc(o.name || hm(o.createdAt))}</div><div class="meta">${tag(o)}<br>${hm(o.createdAt)} · <span class="wait ${waitCls(o)}" style="color:inherit;background:rgba(255,255,255,.15)">${waitMin(o)} min</span></div></div>
+      <div class="kc-h"><div class="bn nm"><small class="onum">n°${pad3(o.num)}</small>${esc(o.name || hm(o.createdAt))}</div><div class="meta">${tag(o)}<br>${hm(o.createdAt)} · <span class="wait ${waitCls(o)}" style="color:inherit;background:rgba(255,255,255,.15)">${waitMin(o)} min</span></div></div>
       <ul>${o.items.map(i => `<li><span class="x">${i.qty}×</span>${itemHtml(i)}</li>`).join("")}</ul>
       ${o.note ? `<div class="note">📝 ${esc(o.note)}</div>` : ""}
       <div class="kc-f">${o.status !== "nouvelle" ? `<button class="ib" data-back="${o.id}" title="Étape précédente">${ICON.back}</button>` : ""}${btn(o)}</div></div>`).join("")}</div>`
@@ -1398,7 +1399,7 @@ function pAtelier(os) {
   };
   const card = o => { const left = qtyOf(o) - rolledOf(o);
     return `<div class="kc ${waitCls(o)} ${left ? "" : "oven"}">
-      <div class="kc-h"><div class="bn nm">${esc(o.name || hm(o.createdAt))}</div><div class="meta"><span class="st st-cuisson" style="font-size:15px">🔥 ${rolledOf(o)} / ${qtyOf(o)} au four</span><br>${hm(o.createdAt)} · <span class="wait ${waitCls(o)}">${waitMin(o)} min</span></div></div>
+      <div class="kc-h"><div class="bn nm"><small class="onum">n°${pad3(o.num)}</small>${esc(o.name || hm(o.createdAt))}</div><div class="meta"><span class="st st-cuisson" style="font-size:15px">🔥 ${rolledOf(o)} / ${qtyOf(o)} au four</span><br>${hm(o.createdAt)} · <span class="wait ${waitCls(o)}">${waitMin(o)} min</span></div></div>
       <ul>${o.items.map(itemLine).join("")}</ul>
       ${o.note ? `<div class="note">📝 ${esc(o.note)}</div>` : ""}
       <div class="kc-f">${left ? `<div class="info" style="flex:1;text-align:center;font-weight:900">Encore ${left} à rouler…</div><button class="btn b-ghost" data-st="${o.id}|terminee" style="min-height:46px">Terminer quand même</button>` : `<button class="btn b-green" data-st="${o.id}|terminee">${ICON.check} Commande terminée</button>`}</div></div>`; };
