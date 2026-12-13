@@ -230,7 +230,9 @@ body.screen #snow{opacity:.35}
 .kc-h .pos{font-size:44px;font-weight:900;line-height:1;color:var(--choco);background:var(--gold2);border-radius:16px;padding:6px 12px;margin-right:4px}.kc-h .pos small{font-size:18px}
 .kc.rq.first{outline:5px solid var(--gold2);outline-offset:-2px}
 .unit.cone{border-style:dashed}
-.kc-h .bn.nm{font-size:40px;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kc-h .bn.nm{flex:1;min-width:0;max-width:none;font-size:clamp(24px,3vw,38px);line-height:1.05;white-space:normal;overflow-wrap:anywhere}
+.kc-h{flex-wrap:wrap}.kc-h .meta{flex:1 1 100%;text-align:left!important;margin-left:0!important}
+.kc-h .bn.nm{overflow-wrap:normal;word-break:normal}
 .kc-h .bn{font-size:54px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;color:var(--gold2)}
 .kc-h .bn small{font-size:22px;opacity:.7;margin-right:2px}
 .kc-h .meta{margin-left:auto;text-align:right;font-weight:800;font-size:15px;line-height:1.35}
